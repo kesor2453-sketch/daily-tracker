@@ -84,6 +84,12 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
 .stats b{display:block;font-size:22px;line-height:1.2}
 </style>
 <main class="wrap">
+<style>
+.syncban{display:none;position:relative;z-index:2;margin:-74px 0 86px;background:#fff;color:#16173a;border-radius:16px;padding:12px 14px;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.syncban b{display:block;font-size:15px}.syncban span{font-size:13px;color:#62648a}
+.syncban button{flex:none;background:#2b2d7c;color:#fff}
+</style>
+<div class="syncban" id="syncBan"><div style="font-size:30px">☁️</div><div style="flex:1"><b>រក្សាទុកទិន្នន័យគ្រប់ឧបករណ៍</b><span>ចូលគណនីតែមួយលើ iPhone និង iPad — ទិន្នន័យដូចគ្នាភ្លាមៗ</span></div><button id="banBtn">ចូលគណនី</button></div>
 <section class="hero">
   <div class="card ringbox">
     <svg id="ring" viewBox="0 0 300 300" role="img" aria-label="រង្វង់ ២៤ ម៉ោង"></svg>
@@ -279,7 +285,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <div class="foot">
   <button id="exp">📤 ចម្លងទិន្នន័យ (Backup)</button>
   <button id="imp">📥 ស្ដារទិន្នន័យ</button>
-  <span class="mut" style="align-self:center">ទិន្នន័យរក្សាទុកក្នុងឧបករណ៍នេះ</span>
+  <span class="mut" id="storeMsg" style="align-self:center">📱 ទិន្នន័យរក្សាទុកក្នុងឧបករណ៍នេះ</span>
 </div>
 </main>
 
@@ -599,7 +605,13 @@ async function flush(){
 }
 function getCfg(){if(FIREBASE_CONFIG)return FIREBASE_CONFIG;try{return JSON.parse(localStorage.getItem(K+'.fbcfg'))}catch(e){return null}}
 function parseCfg(s){const m=s.match(/\{[\s\S]*\}/);if(!m)throw 0;return JSON.parse(m[0].replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g,'$1"$2":').replace(/'/g,'"').replace(/,\s*\}/,'}'))}
+function syncUI(u){
+  const fbOk=typeof firebase!=='undefined'&&!!getCfg();
+  $('syncBan').style.display=fbOk&&!u?'flex':'none';
+  $('storeMsg').textContent=u?'☁️ ទិន្នន័យរក្សាទុកក្នុង Cloud — ឃើញគ្រប់ឧបករណ៍ ('+(u.email||'')+')':fbOk?'📱 ទិន្នន័យនៅតែក្នុងឧបករណ៍នេះ — ចូលគណនីដើម្បីរក្សាទុកគ្រប់ឧបករណ៍':'📱 ទិន្នន័យរក្សាទុកក្នុងឧបករណ៍នេះ (Sync ដំណើរការលើ GitHub Pages)';
+}
 function acctView(u){
+  syncUI(u);
   const c=!!getCfg();
   $('cfgBox').style.display=c?'none':'block';
   $('loginBox').style.display=c&&!u?'block':'none';
@@ -631,6 +643,7 @@ function startFb(){
 }
 const authErr=e=>({'auth/invalid-credential':'Email ឬ password មិនត្រូវ','auth/wrong-password':'Password មិនត្រូវ','auth/user-not-found':'រកមិនឃើញគណនី','auth/email-already-in-use':'Email នេះមានគណនីរួចហើយ — សូមចុច «ចូល»','auth/weak-password':'Password ត្រូវមានយ៉ាងតិច ៦ តួ','auth/invalid-email':'Email មិនត្រឹមត្រូវ','auth/operation-not-allowed':'សូមបើក Email/Password ក្នុង Firebase Authentication'}[e.code]||e.message);
 $('acctBtn').onclick=()=>{acctView(typeof firebase!=='undefined'&&firebase.apps.length?firebase.auth().currentUser:null);$('acct').showModal()};
+$('banBtn').onclick=()=>$('acctBtn').click();
 $('acctClose').onclick=()=>$('acct').close();
 $('cfgSave').onclick=()=>{try{const c=parseCfg($('cfgX').value);if(!c.apiKey||!c.projectId)throw 0;localStorage.setItem(K+'.fbcfg',JSON.stringify(c));startFb();$('acctMsg').textContent='រក្សាទុក config រួចហើយ ✓ — ឥឡូវចូលគណនី'}catch(e){$('acctMsg').textContent='config មិនត្រឹមត្រូវ — សូមចម្លងទាំងមូលចាប់ពី { ដល់ }'}};
 $('cfgReset').onclick=()=>{try{localStorage.removeItem(K+'.fbcfg')}catch(e){}location.reload()};
