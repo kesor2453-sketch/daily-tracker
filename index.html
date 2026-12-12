@@ -135,9 +135,10 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
   <h2><span class="e">😴</span>ការគេង (Mi Band / Zepp Life)</h2>
   <div class="zsum" id="zsum"></div>
   <div class="thumbs" id="thumbs"></div>
-  <label class="upl" for="zFile">📷 Upload រូបពី Zepp Life</label>
+  <label class="upl" for="zFile">📷 Upload រូបពី Zepp Life — អានលេខដោយស្វ័យប្រវត្តិ</label>
+  <div class="bar" id="ocrBar" style="display:none;margin-top:10px"><i style="width:0;background:var(--sleep)"></i></div>
   <input id="zFile" type="file" accept="image/*" multiple style="display:none">
-  <p class="mut" style="margin:12px 0 6px">មើលលេខពីរូប ហើយបញ្ចូលខាងក្រោម៖</p>
+  <p class="mut" style="margin:12px 0 6px">លេខខាងក្រោមបំពេញដោយស្វ័យប្រវត្តិពីរូប — ពិនិត្យ ហើយកែបើខុស៖</p>
   <div class="zgrid">
     <label>🛏️ ចូលគេង<input id="zS" type="datetime-local"></label>
     <label>⏰ ភ្ញាក់<input id="zE" type="datetime-local"></label>
@@ -146,7 +147,11 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
     <label>🌗 គេងស្រាល<span class="hm"><input id="zLtH" type="number" min="0" max="15" inputmode="numeric" placeholder="0"><i>h</i><input id="zLtM" type="number" min="0" max="59" inputmode="numeric" placeholder="0"><i>m</i></span></label>
     <label>💭 REM<span class="hm"><input id="zRmH" type="number" min="0" max="15" inputmode="numeric" placeholder="0"><i>h</i><input id="zRmM" type="number" min="0" max="59" inputmode="numeric" placeholder="0"><i>m</i></span></label>
     <label>👀 ភ្ញាក់ពាក់កណ្ដាល (នាទី)<input id="zAw" type="number" min="0" inputmode="numeric"></label>
-    <label>❤️ ចង្វាក់បេះដូងពេលគេង<input id="zHr" type="number" min="20" max="200" inputmode="numeric" placeholder="bpm"></label>
+    <label>❤️ ចង្វាក់បេះដូង<input id="zHr" type="number" min="20" max="220" inputmode="numeric" placeholder="bpm"></label>
+    <label>💗 មធ្យម ២៤ ម៉ោង<input id="zHa" type="number" min="20" max="220" inputmode="numeric" placeholder="bpm"></label>
+    <label>👣 ជំហាន<input id="zSt" type="number" min="0" inputmode="numeric"></label>
+    <label>📏 ចម្ងាយ (km)<input id="zDs" type="number" min="0" step="0.01" inputmode="decimal"></label>
+    <label>🔥 កាឡូរី (kcal)<input id="zCa" type="number" min="0" inputmode="numeric"></label>
   </div>
   <button id="zSave" class="prim" style="width:100%;margin-top:12px;min-height:50px">✅ រក្សាទុកការគេង</button>
   <p class="mut" id="zMsg" style="margin:6px 0 0"></p>
@@ -513,6 +518,7 @@ function advice(){
   if(z.score&&z.score<70)T.push(['⭐',`ពិន្ទុគេង ${z.score} — ទាបជាង 70។ សាកចូលគេងម៉ោងទៀងទាត់ ជៀសវាងទូរស័ព្ទ និងកាហ្វេមុនគេង។`]);
   if(z.deep&&sl&&z.deep<60)T.push(['🌑',`គេងជ្រៅ ${fmtH(z.deep)} — តិចជាង 1 ម៉ោង។ បន្ទប់ងងឹត ត្រជាក់ និងស្ងាត់ ជួយឱ្យគេងជ្រៅបានល្អ។`]);
   if(z.awake&&z.awake>=30)T.push(['👀',`ភ្ញាក់ពាក់កណ្ដាលយប់សរុប ${z.awake} នាទី។`]);
+  if(z.steps!=null&&z.steps!==''&&z.steps<7000)T.push(['👣',`ដើរបាន ${Number(z.steps).toLocaleString()} ជំហាន — គោលដៅទូទៅ ៧,០០០–១០,០០០ ជំហាន/ថ្ងៃ។`]);
   if(nd>=3&&avgSl<420)T.push(['📉',`មធ្យម ${nd} ថ្ងៃចុងក្រោយ គេងបាន ${fmtH(Math.round(avgSl))}/ថ្ងៃ — ខ្វះសរុបប្រហែល ${fmtH(Math.round(420*nd-wSl))} ក្នុងសប្ដាហ៍នេះ។`]);
   // water
   const left=goalW-wa;
@@ -688,10 +694,77 @@ async function loadPhotos(){
 function drawThumbs(){$('thumbs').innerHTML=photos.map(x=>`<div class="thumb"><img src="${x.img.startsWith('data:image/')?x.img:''}" data-pv="${esc(x.id)}" alt="រូបការគេង"><button data-pdel="${esc(x.id)}" aria-label="លុបរូប">×</button></div>`).join('');$('thumbs').style.display=photos.length?'flex':'none'}
 function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{let w=im.width,hh=im.height;const k=Math.min(1,720/w,1600/hh);w=Math.round(w*k);hh=Math.round(hh*k);const c=document.createElement('canvas');c.width=w;c.height=hh;c.getContext('2d').drawImage(im,0,0,w,hh);URL.revokeObjectURL(u);let q=.72,out=c.toDataURL('image/jpeg',q);while(out.length>700000&&q>.3){q-=.1;out=c.toDataURL('image/jpeg',q)}res(out)};im.onerror=rej;im.src=u})}
 $('zFile').onchange=async e=>{
-  const fs2=[...e.target.files];e.target.value='';if(!fs2.length)return;$('zMsg').textContent='កំពុង upload…';
-  for(const f of fs2){try{const img=await shrink(f),o={id:uid(),d:cur,img,at:Date.now()};if(uidV)await userRef().collection('photos').doc(o.id).set({d:o.d,img:o.img,at:o.at});else await idbPut(o);photos.push(o)}catch(err){$('zMsg').textContent='Upload មិនបាន: '+(err.code||err.message||'')}}
-  drawThumbs();if($('zMsg').textContent==='កំពុង upload…')$('zMsg').textContent='បាន upload រូប ✓';
+  const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  for(const f of files){
+    let r=null;
+    try{$('zMsg').textContent='🔎 កំពុងអានលេខពីរូប…';r=await readZepp(f,p=>{$('ocrBar').style.display='block';$('ocrBar').firstChild.style.width=Math.round(p*100)+'%'})}catch(err){$('zMsg').textContent='អានលេខពីរូបមិនបាន — សូមបញ្ចូលដោយដៃ'}
+    $('ocrBar').style.display='none';
+    if(r&&r.date&&r.date!==cur){cur=r.date;render()}
+    try{const img=await shrink(f),o={id:uid(),d:cur,img,at:Date.now()};if(uidV)await userRef().collection('photos').doc(o.id).set({d:o.d,img:o.img,at:o.at});else await idbPut(o);photos.push(o);drawThumbs()}catch(err){$('zMsg').textContent='Upload រូបមិនបាន: '+(err.code||err.message||'')}
+    if(r)applyZepp(r);
+  }
 };
+function applyZepp(r){
+  zepp(true);
+  const set=(id,v)=>{if(v!=null&&v!=='')$(id).value=v};
+  if(r.bed&&r.wake){const w=parse(cur),[wh,wm]=r.wake,[bh,bm]=r.bed;const W=new Date(w.getFullYear(),w.getMonth(),w.getDate(),wh,wm);let B=new Date(w.getFullYear(),w.getMonth(),w.getDate(),bh,bm);if(B>=W)B.setDate(B.getDate()-1);$('zS').value=dtl(B);$('zE').value=dtl(W)}
+  set('zSc',r.score);if(r.deep)setD('zDp',r.deep);if(r.light)setD('zLt',r.light);if(r.rem)setD('zRm',r.rem);set('zAw',r.awake);
+  set('zHr',r.hr);set('zHa',r.hra);set('zSt',r.steps);set('zDs',r.dist);set('zCa',r.kcal);
+  const got=[r.date&&'ថ្ងៃខែ',r.bed&&'ម៉ោងគេង',r.score&&'ពិន្ទុ',r.deep&&'គេងជ្រៅ',r.hr&&'ចង្វាក់បេះដូង',r.steps!=null&&'ជំហាន',r.kcal&&'កាឡូរី'].filter(Boolean);
+  if(r.bed&&r.wake){if(saveZepp())$('zMsg').textContent='✅ បានអាន និងរក្សាទុក ('+got.join(', ')+') — សូមពិនិត្យលេខ ហើយកែបើខុស'}
+  else{if(r.steps!=null||r.hr||r.kcal){const D=day(),z=D.zepp||(D.zepp={});Object.assign(z,{hr:r.hr||z.hr||null,hra:r.hra||z.hra||null,steps:r.steps??z.steps??null,dist:r.dist||z.dist||null,kcal:r.kcal||z.kcal||null});save();render();zepp(true)}$('zMsg').textContent=got.length?'បានអាន៖ '+got.join(', ')+' — រកមិនឃើញម៉ោងគេង សូមបញ្ចូលដោយដៃ':'អានលេខពីរូបមិនបាន — សូមបញ្ចូលដោយដៃ'}
+}
+// ---- OCR (tesseract.js, loaded only when needed)
+let tjsP=null,twP=null;
+const TJS=window.TJS_LOCAL||null;
+const loadTjs=()=>tjsP||(tjsP=new Promise((res,rej)=>{if(window.Tesseract)return res();const s=document.createElement('script');s.src=TJS?TJS.script:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=res;s.onerror=()=>{tjsP=null;rej(new Error('load'))};document.head.appendChild(s)}));
+let ocrProg=()=>{};
+async function tw(){await loadTjs();if(!twP){const o={logger:m=>{if(m.status==='recognizing text')ocrProg(m.progress)}};if(TJS)Object.assign(o,{workerPath:TJS.worker,corePath:TJS.core,langPath:TJS.lang});twP=Tesseract.createWorker('eng',1,o).catch(e=>{twP=null;throw e})}return twP}
+function fileImg(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{res(im)};im.onerror=rej;im.src=u})}
+function grayCanvas(im,w){const k=w/im.width,c=document.createElement('canvas');c.width=w;c.height=Math.round(im.height*k);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height),p=d.data,hist=new Array(256).fill(0);for(let i=0;i<p.length;i+=4){const v=(p[i]*.299+p[i+1]*.587+p[i+2]*.114)|0;p[i]=v;hist[v]++}let n=p.length/4,lo=0,hi=255,a=0;while(a+hist[lo]<n*.01){a+=hist[lo];lo++}a=0;while(a+hist[hi]<n*.01){a+=hist[hi];hi--}const sc=255/Math.max(1,hi-lo);for(let i=0;i<p.length;i+=4){const v=Math.max(0,Math.min(255,(p[i]-lo)*sc));p[i]=p[i+1]=p[i+2]=v}x.putImageData(d,0,0);return c}
+function cropPad(c,x0,y0,x1,y1){x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);x1=Math.min(c.width,x1|0);y1=Math.min(c.height,y1|0);const o=document.createElement('canvas'),P=30;o.width=Math.max(1,x1-x0)+2*P;o.height=Math.max(1,y1-y0)+2*P;const x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,o.width,o.height);x.drawImage(c,x0,y0,x1-x0,y1-y0,P,P,x1-x0,y1-y0);return o}
+async function ocrText(w,canvas,psm,wl){await w.setParameters({tessedit_pageseg_mode:String(psm),tessedit_char_whitelist:wl||''});const{data}=await w.recognize(canvas);return data.text||''}
+const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+const t24=(hh,mm,ap)=>{hh=+hh;mm=+mm;ap=(ap||'').toLowerCase();if(ap==='pm'&&hh<12)hh+=12;if(ap==='am'&&hh===12)hh=0;return[hh,mm]};
+const fixD=s=>s.replace(/[QO](?=\s*h\b)/g,'9').replace(/(\d\s*h\s*)S(?=\s*min)/g,'$18').replace(/\bT(?=\s*h\b)/g,'1').replace(/\bl(?=\s*h\b)/g,'1');
+const durs=s=>{const o=[];fixD(s).replace(/(\d{1,2})\s*h\s*(\d{1,2})\s*min|(\d{1,2})\s*h\b|(\d{1,3})\s*min/gi,(m,a,b,c,d)=>{o.push(a!=null?+a*60+ +b:c!=null?+c*60:+d)});return o};
+async function readZepp(file,prog){
+  ocrProg=prog;const im=await fileImg(file),w=await tw();
+  const c1=grayCanvas(im,750),c2=grayCanvas(im,1500);
+  await w.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});
+  const{data}=await w.recognize(c2,{},{text:true,blocks:true});
+  const text=data.text||'',words=[];
+  (data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>(l.words||[]).forEach(x=>words.push({t:x.text,x0:x.bbox.x0/2,y0:x.bbox.y0/2,x1:x.bbox.x1/2,y1:x.bbox.y1/2})))));
+  if(!words.length&&data.words)data.words.forEach(x=>words.push({t:x.text,x0:x.bbox.x0/2,y0:x.bbox.y0/2,x1:x.bbox.x1/2,y1:x.bbox.y1/2}));
+  const W=re=>words.filter(x=>re.test(x.t));
+  const r={};
+  // date
+  const md=text.match(/Sleep\s+(\d{1,2})\s+([A-Za-z]{3})/)||text.match(/\b(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b/i);
+  if(md&&MON[md[2].toLowerCase()]!=null){const n=new Date();let d=new Date(n.getFullYear(),MON[md[2].toLowerCase()],+md[1]);if(d>n)d.setFullYear(d.getFullYear()-1);r.date=ymd(d)}
+  else if(/\bYesterday\b/i.test(text)){const d=new Date();d.setDate(d.getDate()-1);r.date=ymd(d)}
+  else if(/\bToday\b/i.test(text))r.date=ymd(new Date());
+  // times after "Sleep"
+  const si=text.search(/Sleep/i),tt=[...text.slice(si<0?0:si).matchAll(/(\d{1,2})\s*[:.]\s*(\d{2})\s*(am|pm)?/gi)].filter(m=>+m[1]<=23&&+m[2]<=59);
+  if(tt.length>=2){r.bed=t24(tt[0][1],tt[0][2],tt[0][3]);r.wake=t24(tt[1][1],tt[1][2],tt[1][3])}
+  const g=(re,f=Number)=>{const m=text.match(re);return m?f(m[1].replace(/,/g,'')):null};
+  r.dist=g(/Distance\s*([\d.,]+)\s*km/i);r.kcal=g(/Calories\s*([\d,]+)\s*k?cal/i);r.hra=g(/average heart rate\s*(\d{2,3})/i);
+  r.awake=g(/Awake[^\d]{0,12}(\d{1,3})\s*min/i);
+  const dm2=fixD(text).match(/Deep sleep[^\d]{0,10}(\d+\s*h\s*\d+\s*min|\d+\s*min)/i);if(dm2)r.deep=durs(dm2[1])[0];
+  const lm=fixD(text).match(/Light sleep[^\d]{0,10}(\d+\s*h\s*\d+\s*min|\d+\s*min)/i);if(lm)r.light=durs(lm[1])[0];
+  const rm=fixD(text).match(/REM[^\d]{0,10}(\d+\s*h\s*\d+\s*min|\d+\s*min)/i);if(rm)r.rem=durs(rm[1])[0];
+  // sleep row: score, in bed, deep
+  const st=W(/^Sleep$/i).filter(x=>x.x0<c1.width*.4).sort((a,b)=>a.y0-b.y0)[0];
+  if(st){const row=await ocrText(w,cropPad(c1,0,st.y1+8,c1.width,st.y1+85),6,'0123456789hmin ');const sm=row.match(/(?:^|\s)(\d{2,3})(?=\s+\d{1,2}\s*h)/)||row.match(/^\s*(\d{2,3})\b/);if(sm&&+sm[1]<=100)r.score=+sm[1];const D2=durs(row);if(D2.length>=2&&!r.deep)r.deep=D2[1];if(D2.length&&r.bed&&r.wake){}}
+  if(r.score==null){const sm=text.match(/(\d{2,3})\s*\n?.{0,30}Sleep score/i);if(sm&&+sm[1]<=100)r.score=+sm[1]}
+  // steps
+  const sp=W(/^Steps$/i)[0],dsw=W(/^Distance$/i)[0],caw=W(/^Calories$/i)[0];
+  if(sp){const x1=dsw?dsw.x0-12:c1.width*.45,y1=caw?caw.y1+80:sp.y1+260;const t=await ocrText(w,cropPad(c1,sp.x0-10,sp.y1+5,x1,y1),6,'0123456789,');const ns=(t.match(/\d[\d,]*/g)||[]).map(v=>+v.replace(/,/g,'')).filter(v=>v<200000);if(ns.length)r.steps=Math.max(...ns)}
+  // heart rate now
+  const hw=W(/^Heart$/i)[0];
+  if(hw){const rl=W(/^Relaxed$|^Normal$|^Light$|^Intense$/i).filter(x=>x.y0>hw.y1)[0];const t=await ocrText(w,cropPad(c1,0,hw.y1+5,rl?rl.x0-12:c1.width*.42,rl?rl.y1+5:hw.y1+140),6,'0123456789BPM ');const m=t.match(/(\d{2,3})/);if(m&&+m[1]>=30&&+m[1]<=220)r.hr=+m[1]}
+  if(!r.hr){const m=text.match(/(\d{2,3})\s*BPM/);if(m)r.hr=+m[1]}
+  return r;
+}
 $('thumbs').addEventListener('click',async e=>{
   const v=e.target.closest('[data-pv]');if(v){const x=photos.find(p=>p.id===v.dataset.pv);if(x){$('pvI').innerHTML=`<img src="${x.img.startsWith('data:image/')?x.img:''}" alt="">`;$('pv').showModal()}return}
   const d=e.target.closest('[data-pdel]');if(!d)return;const id=d.dataset.pdel;
@@ -705,21 +778,22 @@ function zepp(force){
   const D=peek(cur),z=D.zepp||{};const fill=force||zFor!==cur;zFor=cur;
   let s,e;const a=z.act&&findAct(z.act);
   if(a){const[S,E]=span(a.k,a.a);s=S*60000;e=E*60000}else{const d=parse(cur);d.setDate(d.getDate()-1);d.setHours(22,0);s=d.getTime();e=s+8*3600000}
-  if(fill){$('zS').value=dtl(s);$('zE').value=dtl(e);$('zSc').value=z.score??'';setD('zDp',z.deep);setD('zLt',z.light);setD('zRm',z.rem);$('zAw').value=z.awake??'';$('zHr').value=z.hr??'';$('zMsg').textContent=''}
-  const tags=[];if(a)tags.push('🛏️ '+fmtH(Math.round((e-s)/60000)));if(z.score)tags.push('⭐ '+z.score);if(z.deep)tags.push('🌑 ជ្រៅ '+fmtH(z.deep));if(z.light)tags.push('🌗 ស្រាល '+fmtH(z.light));if(z.rem)tags.push('💭 REM '+fmtH(z.rem));if(z.awake)tags.push('👀 '+z.awake+'m');if(z.hr)tags.push('❤️ '+z.hr+' bpm');
+  if(fill){$('zS').value=dtl(s);$('zE').value=dtl(e);$('zSc').value=z.score??'';setD('zDp',z.deep);setD('zLt',z.light);setD('zRm',z.rem);$('zAw').value=z.awake??'';$('zHr').value=z.hr??'';$('zHa').value=z.hra??'';$('zSt').value=z.steps??'';$('zDs').value=z.dist??'';$('zCa').value=z.kcal??'';$('zMsg').textContent=''}
+  const tags=[];if(a)tags.push('🛏️ '+fmtH(Math.round((e-s)/60000)));if(z.score)tags.push('⭐ '+z.score);if(z.deep)tags.push('🌑 ជ្រៅ '+fmtH(z.deep));if(z.light)tags.push('🌗 ស្រាល '+fmtH(z.light));if(z.rem)tags.push('💭 REM '+fmtH(z.rem));if(z.awake)tags.push('👀 '+z.awake+'m');if(z.hr)tags.push('❤️ '+z.hr+' bpm');if(z.hra)tags.push('💗 មធ្យម '+z.hra+' bpm');if(z.steps!=null&&z.steps!=='')tags.push('👣 '+Number(z.steps).toLocaleString()+' ជំហាន');if(z.dist)tags.push('📏 '+z.dist+' km');if(z.kcal)tags.push('🔥 '+z.kcal+' kcal');
   $('zsum').innerHTML=tags.map(t=>`<span>${esc(t)}</span>`).join('');
 }
 function findAct(id){for(const[k,X]of Object.entries(db.days)){const a=(X.acts||[]).find(x=>x.id===id);if(a)return{k,a}}return null}
-$('zSave').onclick=()=>{
+function saveZepp(){
   const s=pdtl($('zS').value),e=pdtl($('zE').value);
-  if(isNaN(s)||isNaN(e)||e<=s){$('zMsg').textContent='ម៉ោងភ្ញាក់ត្រូវក្រោយម៉ោងចូលគេង';return}
-  if(e-s>16*3600000){$('zMsg').textContent='រយៈពេលគេងវែងពេក — សូមពិនិត្យថ្ងៃខែ';return}
+  if(isNaN(s)||isNaN(e)||e<=s){$('zMsg').textContent='ម៉ោងភ្ញាក់ត្រូវក្រោយម៉ោងចូលគេង';return false}
+  if(e-s>16*3600000){$('zMsg').textContent='រយៈពេលគេងវែងពេក — សូមពិនិត្យថ្ងៃខែ';return false}
   const D=day(),z=D.zepp||(D.zepp={});
   const old=z.act&&findAct(z.act);if(old){const X=day(old.k);X.acts=X.acts.filter(x=>x.id!==z.act)}
   const id=z.act||uid();addAct('sleep',s,e,'Mi Band',id);
-  Object.assign(z,{act:id,score:+$('zSc').value||null,deep:getD('zDp')||null,light:getD('zLt')||null,rem:getD('zRm')||null,awake:+$('zAw').value||null,hr:+$('zHr').value||null});
-  save();render();zepp(true);$('zMsg').textContent='បានរក្សាទុក ✓';
-};
+  Object.assign(z,{act:id,score:+$('zSc').value||null,deep:getD('zDp')||null,light:getD('zLt')||null,rem:getD('zRm')||null,awake:+$('zAw').value||null,hr:+$('zHr').value||null,hra:+$('zHa').value||null,steps:$('zSt').value===''?null:+$('zSt').value,dist:+$('zDs').value||null,kcal:+$('zCa').value||null});
+  save();render();zepp(true);$('zMsg').textContent='បានរក្សាទុក ✓';return true
+}
+$('zSave').onclick=()=>saveZepp();
 
 let shH=7,shL=0;
 function shUpd(){
