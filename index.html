@@ -57,6 +57,7 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
       <b id="dlabel"></b>
       <button id="next" aria-label="ថ្ងៃបន្ទាប់">›</button>
       <button id="today">📅 ថ្ងៃនេះ</button>
+      <button id="histBtn">📅 ប្រវត្តិ</button>
       <button id="acctBtn">☁ Sync</button>
     </div>
   </div>
@@ -290,7 +291,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 </main>
 
 <style>
-.qbar{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--card);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;box-shadow:0 -6px 20px rgba(20,20,60,.08)}
+.qbar{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--card);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;box-shadow:0 -6px 20px rgba(20,20,60,.08)}
 .qbar button{background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:4px 2px;min-height:54px;color:var(--ink)}
 .qbar button span{font-size:24px;line-height:1}
 .qbar button.on{background:color-mix(in srgb,var(--main) 14%,transparent)}
@@ -301,7 +302,32 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <button data-q="meal"><span>🍽️</span>អាហារ</button>
   <button data-q="sleep"><span>😴</span>គេង</button>
   <button data-q="work"><span>🩺</span>ធ្វើការ</button>
+  <button data-q="hist"><span>📅</span>ប្រវត្តិ</button>
 </nav>
+
+<style>
+#hist{width:100vw;max-width:760px;height:100dvh;max-height:100dvh;margin:0 auto;padding:0;border-radius:0;background:var(--bg)}
+@media(min-width:760px){#hist{height:92vh;margin-top:4vh;border-radius:20px}}
+.hhead{position:sticky;top:0;z-index:2;background:var(--main);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;display:flex;align-items:center;gap:8px}
+.hhead h2{margin:0;flex:1;font-size:20px;color:#fff}
+.hhead button{background:rgba(255,255,255,.16);color:#fff}
+.hbody{padding:14px}
+.msum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.msum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.msum b{display:block;font-size:20px;line-height:1.2}
+.hday{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px;cursor:pointer;width:100%;text-align:start;display:block;min-height:0}
+.hday.empty{opacity:.55;padding:8px 14px}
+.hday .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hday .top b{font-size:16px}
+.hday .ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hday .ch span{background:var(--bg);border-radius:99px;padding:2px 10px;font-size:13px;font-weight:400}
+.hday .sb{height:6px;border-radius:99px;background:var(--line);margin-top:8px;overflow:hidden}
+.hday .sb i{display:block;height:100%;background:var(--sleep)}
+</style>
+<dialog id="hist">
+  <div class="hhead"><button id="hPrev" aria-label="ខែមុន">‹</button><h2 id="hTitle"></h2><button id="hNext" aria-label="ខែបន្ទាប់">›</button><button id="hClose">✕</button></div>
+  <div class="hbody"><div class="msum" id="hSum"></div><div id="hList"></div></div>
+</dialog>
 
 <dialog id="pv"><div id="pvI"></div><div class="row" style="margin-top:10px"><button id="pvC">បិទ</button></div></dialog>
 
@@ -685,6 +711,7 @@ $('tags').addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if
 
 $('qbar').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const q=b.dataset.q;
   if(q==='water')$('wplus').click();else if(q==='coffee')$('cplus').click();
+  else if(q==='hist'){hM=null;openHist()}
   else if(q==='meal'){$('mealF').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('mF').focus(),400)}
   else toggle(q);
   b.animate&&b.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:250})});
@@ -807,6 +834,35 @@ function saveZepp(){
   save();render();zepp(true);$('zMsg').textContent='បានរក្សាទុក ✓';return true
 }
 $('zSave').onclick=()=>saveZepp();
+
+// ---- history
+let hM=null;
+function dayInfo(k){
+  const D=db.days[k]||{},sl=totIn(k,'sleep'),wk=totIn(k,'work'),ex=totIn(k,'ex'),ml=mlOf(db.days[k]),z=D.zepp||{};
+  const any=sl||wk||ex||(D.water||0)||(D.coffee||[]).length||ml.length||D.mood||(D.tags||[]).length||D.note||z.steps!=null&&z.steps!=='';
+  return{k,sl,wk,ex,wa:D.water||0,co:(D.coffee||[]).length,ml:['b','l','d'].filter(x=>ml.some(y=>y.k===x)).length,mo:D.mood||0,tags:D.tags||[],z,any:!!any}
+}
+function openHist(){if(!hM){const d=parse(cur);hM=[d.getFullYear(),d.getMonth()]}drawHist();$('hist').showModal();$('hist').scrollTop=0}
+function drawHist(){
+  const[y,m]=hM,today=new Date(),last=new Date(y,m+1,0).getDate(),isCurM=y===today.getFullYear()&&m===today.getMonth(),end=isCurM?today.getDate():last;
+  $('hTitle').textContent='📅 '+KM_M[m]+' '+y;
+  $('hNext').disabled=isCurM||new Date(y,m,1)>today;$('hNext').style.opacity=$('hNext').disabled?.4:1;
+  const L=[];for(let d=end;d>=1;d--)L.push(dayInfo(ymd(new Date(y,m,d))));
+  const A=L.filter(x=>x.any),S=L.filter(x=>x.sl),st=A.filter(x=>x.z.steps!=null&&x.z.steps!=='');
+  const avg=(a,f)=>a.length?a.reduce((s,x)=>s+f(x),0)/a.length:0;
+  $('hSum').innerHTML=[['📝','ថ្ងៃបានកត់',A.length+' ថ្ងៃ'],['😴','គេងមធ្យម',S.length?fmtH(Math.round(avg(S,x=>x.sl))):'–'],['🩺','ធ្វើការសរុប',Math.round(L.reduce((s,x)=>s+x.wk,0)/60)+'h'],['💧','ទឹកមធ្យម',A.length?avg(A,x=>x.wa).toFixed(1)+' កែវ':'–'],['🏃','ហាត់ប្រាណ',Math.round(L.reduce((s,x)=>s+x.ex,0))+' នាទី'],['👣','ជំហានមធ្យម',st.length?Math.round(avg(st,x=>+x.z.steps)).toLocaleString():'–']]
+    .map(([i,n,v])=>`<div><span class="mut">${i} ${n}</span><b>${v}</b></div>`).join('');
+  $('hList').innerHTML=L.map(x=>{const d=parse(x.k),lab=KM_D[d.getDay()]+' '+d.getDate()+' '+KM_M[d.getMonth()];
+    if(!x.any)return`<button class="hday empty" data-hd="${x.k}"><div class="top"><span>${lab}</span><span class="mut">មិនមានកំណត់ត្រា</span></div></button>`;
+    const c=[];if(x.sl)c.push('😴 '+fmtH(x.sl));if(x.wk)c.push('🩺 '+fmtH(x.wk));c.push('💧 '+x.wa+' កែវ');if(x.co)c.push('☕ '+x.co);c.push('🍚 '+x.ml+'/3');if(x.ex)c.push('🏃 '+fmtH(x.ex));if(x.z.steps!=null&&x.z.steps!=='')c.push('👣 '+Number(x.z.steps).toLocaleString());if(x.z.score)c.push('⭐ '+x.z.score);if(x.z.hr)c.push('❤️ '+x.z.hr);
+    x.tags.slice(0,3).forEach(t=>c.push(t));
+    return`<button class="hday" data-hd="${x.k}"><div class="top"><b>${x.k===ymd(today)?'ថ្ងៃនេះ · ':''}${lab}</b><span style="font-size:22px">${x.mo?MOODS[x.mo-1][0]:''}</span></div><div class="ch">${c.map(t=>`<span>${esc(t)}</span>`).join('')}</div>${x.sl?`<div class="sb"><i style="width:${Math.min(100,x.sl/540*100)}%"></i></div>`:''}</button>`}).join('');
+}
+$('histBtn').onclick=openHist;
+$('hClose').onclick=()=>$('hist').close();
+$('hPrev').onclick=()=>{hM=hM[1]?[hM[0],hM[1]-1]:[hM[0]-1,11];drawHist();$('hist').scrollTop=0};
+$('hNext').onclick=()=>{if($('hNext').disabled)return;hM=hM[1]<11?[hM[0],hM[1]+1]:[hM[0]+1,0];drawHist();$('hist').scrollTop=0};
+$('hList').addEventListener('click',e=>{const b=e.target.closest('[data-hd]');if(!b)return;cur=b.dataset.hd;$('hist').close();render();scrollTo({top:0,behavior:'smooth'})});
 
 let shH=7,shL=0;
 function shUpd(){
