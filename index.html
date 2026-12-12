@@ -117,6 +117,42 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
 </section>
 
 <style>
+.zp{margin-top:16px}
+.zgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:700px){.zgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.zgrid label{font-size:14px;color:var(--mut)}
+.hm{display:flex;align-items:center;gap:4px}.hm i{font-style:normal;font-size:12px}.hm input{text-align:center;padding:6px 4px}
+.thumbs{display:flex;gap:10px;overflow-x:auto;padding:4px 0 10px}
+.thumb{position:relative;flex:none}
+.thumb img{height:150px;border-radius:12px;border:1px solid var(--line);display:block;cursor:zoom-in}
+.thumb button{position:absolute;top:4px;right:4px;min-height:30px;width:30px;padding:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff}
+.upl{display:flex;align-items:center;justify-content:center;gap:8px;border:2px dashed var(--sleep);border-radius:14px;min-height:64px;color:var(--sleep);font-weight:700;cursor:pointer;background:color-mix(in srgb,var(--sleep) 7%,transparent)}
+.zsum{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.zsum span{background:color-mix(in srgb,var(--sleep) 12%,transparent);border-radius:99px;padding:3px 12px;font-size:14px}
+#pv img{max-width:100%;max-height:80vh;display:block;margin:0 auto;border-radius:10px}
+</style>
+<section class="card zp">
+  <h2><span class="e">😴</span>ការគេង (Mi Band / Zepp Life)</h2>
+  <div class="zsum" id="zsum"></div>
+  <div class="thumbs" id="thumbs"></div>
+  <label class="upl" for="zFile">📷 Upload រូបពី Zepp Life</label>
+  <input id="zFile" type="file" accept="image/*" multiple style="display:none">
+  <p class="mut" style="margin:12px 0 6px">មើលលេខពីរូប ហើយបញ្ចូលខាងក្រោម៖</p>
+  <div class="zgrid">
+    <label>🛏️ ចូលគេង<input id="zS" type="datetime-local"></label>
+    <label>⏰ ភ្ញាក់<input id="zE" type="datetime-local"></label>
+    <label>⭐ ពិន្ទុគេង<input id="zSc" type="number" min="0" max="100" inputmode="numeric" placeholder="ឧ. 82"></label>
+    <label>🌑 គេងជ្រៅ<span class="hm"><input id="zDpH" type="number" min="0" max="15" inputmode="numeric" placeholder="0"><i>h</i><input id="zDpM" type="number" min="0" max="59" inputmode="numeric" placeholder="0"><i>m</i></span></label>
+    <label>🌗 គេងស្រាល<span class="hm"><input id="zLtH" type="number" min="0" max="15" inputmode="numeric" placeholder="0"><i>h</i><input id="zLtM" type="number" min="0" max="59" inputmode="numeric" placeholder="0"><i>m</i></span></label>
+    <label>💭 REM<span class="hm"><input id="zRmH" type="number" min="0" max="15" inputmode="numeric" placeholder="0"><i>h</i><input id="zRmM" type="number" min="0" max="59" inputmode="numeric" placeholder="0"><i>m</i></span></label>
+    <label>👀 ភ្ញាក់ពាក់កណ្ដាល (នាទី)<input id="zAw" type="number" min="0" inputmode="numeric"></label>
+    <label>❤️ ចង្វាក់បេះដូងពេលគេង<input id="zHr" type="number" min="20" max="200" inputmode="numeric" placeholder="bpm"></label>
+  </div>
+  <button id="zSave" class="prim" style="width:100%;margin-top:12px;min-height:50px">✅ រក្សាទុកការគេង</button>
+  <p class="mut" id="zMsg" style="margin:6px 0 0"></p>
+</section>
+
+<style>
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
 @media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .glasses{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
@@ -255,6 +291,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <button data-q="sleep"><span>😴</span>គេង</button>
   <button data-q="work"><span>🩺</span>ធ្វើការ</button>
 </nav>
+
+<dialog id="pv"><div id="pvI"></div><div class="row" style="margin-top:10px"><button id="pvC">បិទ</button></div></dialog>
 
 <dialog id="actD">
   <h2 id="aH">កំណត់ម៉ោង</h2>
@@ -471,6 +509,10 @@ function advice(){
   if(sl<420){const need=420-sl;T.push(['😴',sl?`គេងបាន ${fmtH(sl)} — នៅខ្វះ ${fmtH(need)} ទៀតដើម្បីដល់ 7 ម៉ោង។${wk>=720?' ក្រោយវេនវែង គួរគេងសងនៅពេលចេញពីការងារ ឬគេងខ្លី (nap) ២០–៩០ នាទី។':''}`:(today?'មិនទាន់កត់ការគេងសម្រាប់ថ្ងៃនេះ — ចុច «គេង» ពេលចូលគេង ឬបន្ថែមដោយដៃ។':'មិនមានកំណត់ត្រាការគេងនៅថ្ងៃនេះទេ។')])}
   else if(sl>600)T.push(['😴',`គេង ${fmtH(sl)} — ច្រើនជាងធម្មតា។ បើអស់កម្លាំងញឹកញាប់ ទោះគេងច្រើនក៏ដោយ គួរតាមដានបន្ថែម។`]);
   else T.push(['✅',`គេង ${fmtH(sl)} — ល្អ ស្ថិតក្នុងចន្លោះ 7–9 ម៉ោង។`]);
+  const z=D.zepp||{};
+  if(z.score&&z.score<70)T.push(['⭐',`ពិន្ទុគេង ${z.score} — ទាបជាង 70។ សាកចូលគេងម៉ោងទៀងទាត់ ជៀសវាងទូរស័ព្ទ និងកាហ្វេមុនគេង។`]);
+  if(z.deep&&sl&&z.deep<60)T.push(['🌑',`គេងជ្រៅ ${fmtH(z.deep)} — តិចជាង 1 ម៉ោង។ បន្ទប់ងងឹត ត្រជាក់ និងស្ងាត់ ជួយឱ្យគេងជ្រៅបានល្អ។`]);
+  if(z.awake&&z.awake>=30)T.push(['👀',`ភ្ញាក់ពាក់កណ្ដាលយប់សរុប ${z.awake} នាទី។`]);
   if(nd>=3&&avgSl<420)T.push(['📉',`មធ្យម ${nd} ថ្ងៃចុងក្រោយ គេងបាន ${fmtH(Math.round(avgSl))}/ថ្ងៃ — ខ្វះសរុបប្រហែល ${fmtH(Math.round(420*nd-wSl))} ក្នុងសប្ដាហ៍នេះ។`]);
   // water
   const left=goalW-wa;
@@ -490,7 +532,8 @@ function advice(){
   $('advH').textContent=today?'សង្ខេប និងណែនាំថ្ងៃនេះ':'សង្ខេប ថ្ងៃ '+dm(cur);
   $('tips').innerHTML=T.map(([i,t])=>`<li data-i="${i}">${esc(t)}</li>`).join('');
 }
-function render(){qbar();label();ring();timers();stats();water();meals();acts();mood();week();advice()}
+let pFor='';
+function render(){zepp();if(pFor!==cur+'|'+uidV){pFor=cur+'|'+uidV;loadPhotos()}qbar();label();ring();timers();stats();water();meals();acts();mood();week();advice()}
 
 $('timers').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)toggle(b.dataset.t)});
 $('prev').onclick=()=>{const d=parse(cur);d.setDate(d.getDate()-1);cur=ymd(d);render()};
@@ -569,7 +612,7 @@ async function onUser(u){
     Object.keys(db.days).forEach(k=>{if(!remote.has(k))pending.add(k)});
     const m=await ref.collection('meta').doc('settings').get();
     if(m.exists){const v=m.data();db.goal=v.goal||8;db.cup=v.cup||250;db.run=v.run||null}else metaDirty=true;
-    persist();render();await flush();
+    persist();render();await flush();await movePhotosUp();pFor='';loadPhotos();
   }catch(e){setStatus('sync មិនបាន ('+(e.code||'offline')+')')}
   unsub.push(ref.collection('days').onSnapshot(s=>{let ch=false;s.docChanges().forEach(c=>{if(c.doc.metadata.hasPendingWrites||pending.has(c.doc.id))return;if(c.type==='removed')delete db.days[c.doc.id];else db.days[c.doc.id]=c.doc.data();ch=true});if(ch){persist();render()}},e=>setStatus('sync មិនបាន ('+e.code+')')));
   unsub.push(ref.collection('meta').doc('settings').onSnapshot(d=>{if(!d.exists||d.metadata.hasPendingWrites||metaDirty)return;const v=d.data();db.goal=v.goal||8;db.cup=v.cup||250;db.run=v.run||null;db.lw=Math.max(db.lw||0,v.lw||0);persist();render()}));
@@ -627,6 +670,56 @@ $('qbar').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!
   else toggle(q);
   b.animate&&b.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:250})});
 function qbar(){document.querySelectorAll('#qbar [data-q]').forEach(b=>{const q=b.dataset.q;b.classList.toggle('on',!!(db.run&&db.run.t===q));if(q==='sleep'||q==='work'){const t=TYPES.find(x=>x.k===q);b.lastChild.textContent=db.run&&db.run.t===q?'បញ្ឈប់':t.n}})}
+
+// ---- Zepp sleep + photos
+const getD=id=>(+$(id+'H').value||0)*60+(+$(id+'M').value||0);
+const setD=(id,m)=>{$(id+'H').value=m?Math.floor(m/60):'';$(id+'M').value=m?m%60:''};
+let idbP=null;
+const idb=()=>idbP||(idbP=new Promise((res,rej)=>{try{const r=indexedDB.open('dailyTrackerPhotos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+const idbAll=async()=>{const d=await idb();return new Promise(r=>{const q=d.transaction('p').objectStore('p').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])})};
+const idbPut=async o=>{const d=await idb();return new Promise(r=>{const t=d.transaction('p','readwrite');t.objectStore('p').put(o);t.oncomplete=r;t.onerror=r})};
+const idbDel=async id=>{const d=await idb();return new Promise(r=>{const t=d.transaction('p','readwrite');t.objectStore('p').delete(id);t.oncomplete=r;t.onerror=r})};
+let photos=[];
+async function loadPhotos(){
+  const want=cur;let L=[];
+  try{if(uidV){const s=await userRef().collection('photos').where('d','==',want).get();s.forEach(x=>L.push({id:x.id,...x.data()}))}else L=(await idbAll()).filter(x=>x.d===want)}catch(e){}
+  if(want!==cur)return;photos=L.sort((a,b)=>a.at-b.at);drawThumbs();
+}
+function drawThumbs(){$('thumbs').innerHTML=photos.map(x=>`<div class="thumb"><img src="${x.img.startsWith('data:image/')?x.img:''}" data-pv="${esc(x.id)}" alt="រូបការគេង"><button data-pdel="${esc(x.id)}" aria-label="លុបរូប">×</button></div>`).join('');$('thumbs').style.display=photos.length?'flex':'none'}
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{let w=im.width,hh=im.height;const k=Math.min(1,720/w,1600/hh);w=Math.round(w*k);hh=Math.round(hh*k);const c=document.createElement('canvas');c.width=w;c.height=hh;c.getContext('2d').drawImage(im,0,0,w,hh);URL.revokeObjectURL(u);let q=.72,out=c.toDataURL('image/jpeg',q);while(out.length>700000&&q>.3){q-=.1;out=c.toDataURL('image/jpeg',q)}res(out)};im.onerror=rej;im.src=u})}
+$('zFile').onchange=async e=>{
+  const fs2=[...e.target.files];e.target.value='';if(!fs2.length)return;$('zMsg').textContent='កំពុង upload…';
+  for(const f of fs2){try{const img=await shrink(f),o={id:uid(),d:cur,img,at:Date.now()};if(uidV)await userRef().collection('photos').doc(o.id).set({d:o.d,img:o.img,at:o.at});else await idbPut(o);photos.push(o)}catch(err){$('zMsg').textContent='Upload មិនបាន: '+(err.code||err.message||'')}}
+  drawThumbs();if($('zMsg').textContent==='កំពុង upload…')$('zMsg').textContent='បាន upload រូប ✓';
+};
+$('thumbs').addEventListener('click',async e=>{
+  const v=e.target.closest('[data-pv]');if(v){const x=photos.find(p=>p.id===v.dataset.pv);if(x){$('pvI').innerHTML=`<img src="${x.img.startsWith('data:image/')?x.img:''}" alt="">`;$('pv').showModal()}return}
+  const d=e.target.closest('[data-pdel]');if(!d)return;const id=d.dataset.pdel;
+  try{if(uidV)await userRef().collection('photos').doc(id).delete();else await idbDel(id)}catch(err){}
+  photos=photos.filter(p=>p.id!==id);drawThumbs();
+});
+$('pvC').onclick=()=>$('pv').close();
+async function movePhotosUp(){try{const L=await idbAll();for(const o of L){await userRef().collection('photos').doc(o.id).set({d:o.d,img:o.img,at:o.at});await idbDel(o.id)}}catch(e){}}
+let zFor='';
+function zepp(force){
+  const D=peek(cur),z=D.zepp||{};const fill=force||zFor!==cur;zFor=cur;
+  let s,e;const a=z.act&&findAct(z.act);
+  if(a){const[S,E]=span(a.k,a.a);s=S*60000;e=E*60000}else{const d=parse(cur);d.setDate(d.getDate()-1);d.setHours(22,0);s=d.getTime();e=s+8*3600000}
+  if(fill){$('zS').value=dtl(s);$('zE').value=dtl(e);$('zSc').value=z.score??'';setD('zDp',z.deep);setD('zLt',z.light);setD('zRm',z.rem);$('zAw').value=z.awake??'';$('zHr').value=z.hr??'';$('zMsg').textContent=''}
+  const tags=[];if(a)tags.push('🛏️ '+fmtH(Math.round((e-s)/60000)));if(z.score)tags.push('⭐ '+z.score);if(z.deep)tags.push('🌑 ជ្រៅ '+fmtH(z.deep));if(z.light)tags.push('🌗 ស្រាល '+fmtH(z.light));if(z.rem)tags.push('💭 REM '+fmtH(z.rem));if(z.awake)tags.push('👀 '+z.awake+'m');if(z.hr)tags.push('❤️ '+z.hr+' bpm');
+  $('zsum').innerHTML=tags.map(t=>`<span>${esc(t)}</span>`).join('');
+}
+function findAct(id){for(const[k,X]of Object.entries(db.days)){const a=(X.acts||[]).find(x=>x.id===id);if(a)return{k,a}}return null}
+$('zSave').onclick=()=>{
+  const s=pdtl($('zS').value),e=pdtl($('zE').value);
+  if(isNaN(s)||isNaN(e)||e<=s){$('zMsg').textContent='ម៉ោងភ្ញាក់ត្រូវក្រោយម៉ោងចូលគេង';return}
+  if(e-s>16*3600000){$('zMsg').textContent='រយៈពេលគេងវែងពេក — សូមពិនិត្យថ្ងៃខែ';return}
+  const D=day(),z=D.zepp||(D.zepp={});
+  const old=z.act&&findAct(z.act);if(old){const X=day(old.k);X.acts=X.acts.filter(x=>x.id!==z.act)}
+  const id=z.act||uid();addAct('sleep',s,e,'Mi Band',id);
+  Object.assign(z,{act:id,score:+$('zSc').value||null,deep:getD('zDp')||null,light:getD('zLt')||null,rem:getD('zRm')||null,awake:+$('zAw').value||null,hr:+$('zHr').value||null});
+  save();render();zepp(true);$('zMsg').textContent='បានរក្សាទុក ✓';
+};
 
 let shH=7,shL=0;
 function shUpd(){
