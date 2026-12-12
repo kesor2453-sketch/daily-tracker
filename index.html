@@ -57,7 +57,7 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
       <b id="dlabel"></b>
       <button id="next" aria-label="ថ្ងៃបន្ទាប់">›</button>
       <button id="today">📅 ថ្ងៃនេះ</button>
-      <button id="histBtn">📅 ប្រវត្តិ</button>
+      <button id="histBtn" style="display:none">📅</button>
       <button id="acctBtn">☁ Sync</button>
     </div>
   </div>
@@ -68,7 +68,7 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
 .ringbox{display:grid;place-items:center;position:relative}
 #ring{width:100%;max-width:360px;aspect-ratio:1}
-.center{position:absolute;text-align:center;pointer-events:none}
+.center{position:absolute;text-align:center;pointer-events:none;max-width:150px;font-size:13px;line-height:1.3}
 .center b{display:block;font-size:34px;line-height:1.1}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:8px;font-size:14px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-inline-end:5px;vertical-align:-1px}
@@ -416,12 +416,17 @@ const base=k=>parse(k).getTime()/60000;
 const span=(k,a)=>{const s=base(k)+mins(a.s);let e=(a.ed?base(a.ed):base(k))+mins(a.e);if(!a.ed&&e<=s)e+=1440;return[s,e]};
 const dm=k=>{const d=parse(k);return d.getDate()+'/'+(d.getMonth()+1)};
 const snap=t=>{const d=new Date(t);let b=null;for(let i=-1;i<=1;i++)for(const hh of [7,19]){const c=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i,hh).getTime();if(b===null||Math.abs(c-t)<Math.abs(b-t))b=c}return b};
-const fmtH=m=>{const h=Math.floor(m/60),r=m%60;return h?(h+'h'+(r?' '+r+'m':'')):r+'m'};
+const fmtH=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?(h+'h'+(r?' '+r+'m':'')):r+'m'};
 
-let db={days:{},goal:8,cup:250,run:null};
+let db={days:{},goal:8,cup:250,run:null,wrun:null};
 try{const s=JSON.parse(localStorage.getItem(K));if(s&&s.days)db=Object.assign(db,s)}catch(e){}
 const persist=()=>{try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}};
 let fs=null,uidV=null,flushT,unsub=[],metaDirty=false;const dirty=new Set(),pending=new Set();
+const migRun=()=>{if(db.run&&db.run.t==='work'){if(!db.wrun)db.wrun=db.run;db.run=null}};
+migRun();
+const runs=()=>[db.wrun,db.run].filter(Boolean);
+const runKey=k=>k==='work'?'wrun':'run';
+const runOf=k=>k==='work'?db.wrun:(db.run&&db.run.t===k?db.run:null);
 const save=()=>{persist();if(!uidV){dirty.clear();return}dirty.forEach(k=>pending.add(k));dirty.clear();metaDirty=true;clearTimeout(flushT);flushT=setTimeout(flush,700);setStatus('កំពុង sync…')};
 let cur=ymd(new Date());
 const day=(d=cur)=>{dirty.add(d);return db.days[d]||(db.days[d]={acts:[],ml:[],water:0,mood:0,note:''})};
@@ -433,42 +438,43 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function label(){const d=parse(cur);$('dlabel').textContent=KM_D[d.getDay()]+' '+d.getDate()+' '+KM_M[d.getMonth()]}
 
 function ring(){
-  const D=day(),cx=150,cy=150,r=118,w=26,svg=$('ring');
+  const cx=150,cy=150,R=118,W=26,r2=92,w2=14,svg=$('ring');
   const pt=(m,rr)=>{const a=(m/1440)*2*Math.PI-Math.PI/2;return[cx+rr*Math.cos(a),cy+rr*Math.sin(a)]};
-  const arc=(s,e,col)=>{if(e<=s)e+=1440;if(e-s<2)return'';const L=e-s>720?1:0,[x1,y1]=pt(s,r),[x2,y2]=pt(Math.min(e,s+1439.9),r);return`<path d="M${x1} ${y1}A${r} ${r} 0 ${L} 1 ${x2} ${y2}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="butt"/>`};
-  let h=`<circle cx="${cx}" cy="${cy}" r="${r}" stroke="var(--line)" stroke-width="${w}" fill="none"/>`;
-  for(let i=0;i<24;i++){const[a,b]=pt(i*60,r+w/2+2),[c,d2]=pt(i*60,r+w/2+(i%6?6:10));h+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d2}" stroke="var(--mut)" stroke-width="${i%6?1:2}"/>`}
-  [0,6,12,18].forEach(i=>{const[x,y]=pt(i*60,r-w/2-14);h+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="13" fill="var(--mut)">${i}h</text>`});
-  around(cur).forEach(x=>{const t=TYPES.find(y=>y.k===x.a.t)||TYPES[3];h+=arc(x.os,x.oe,t.c)});
-  if(db.run){const d0=base(cur),s=Math.max(db.run.at/60000,d0)-d0,e=Math.min(Date.now()/60000,d0+1440)-d0,t=TYPES.find(x=>x.k===db.run.t);if(e>s)h+=`<g opacity=".55">${arc(s,e,t.c)}</g>`}
-  if(cur===ymd(new Date())){const n=new Date(),[x,y]=pt(n.getHours()*60+n.getMinutes(),r+w/2+4),[x2,y2]=pt(n.getHours()*60+n.getMinutes(),r-w/2-4);h+=`<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>`}
+  const arc=(s,e,col,r=R,w=W)=>{if(e<=s)e+=1440;if(e-s<2)return'';const L=e-s>720?1:0,[x1,y1]=pt(s,r),[x2,y2]=pt(Math.min(e,s+1439.9),r);return`<path d="M${x1} ${y1}A${r} ${r} 0 ${L} 1 ${x2} ${y2}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="butt"/>`};
+  const lay=k=>k==='work'?[r2,w2]:[R,W];
+  let h=`<circle cx="${cx}" cy="${cy}" r="${R}" stroke="var(--line)" stroke-width="${W}" fill="none"/><circle cx="${cx}" cy="${cy}" r="${r2}" stroke="var(--line)" stroke-width="${w2}" fill="none" opacity=".6"/>`;
+  for(let i=0;i<24;i++){const[a,b]=pt(i*60,R+W/2+2),[c,d2]=pt(i*60,R+W/2+(i%6?6:10));h+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d2}" stroke="var(--mut)" stroke-width="${i%6?1:2}"/>`}
+  [0,6,12,18].forEach(i=>{const[x,y]=pt(i*60,r2-w2/2-12);h+=`<text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" fill="var(--mut)">${i}h</text>`});
+  around(cur).forEach(x=>{const t=TYPES.find(y=>y.k===x.a.t)||TYPES[3];h+=arc(x.os,x.oe,t.c,...lay(t.k))});
+  runs().forEach(rn=>{const d0=base(cur),s=Math.max(rn.at/60000,d0)-d0,e=Math.min(Date.now()/60000,d0+1440)-d0,t=TYPES.find(x=>x.k===rn.t);if(e>s)h+=`<g opacity=".55">${arc(s,e,t.c,...lay(t.k))}</g>`});
+  if(cur===ymd(new Date())){const n=new Date(),mm=n.getHours()*60+n.getMinutes(),[x,y]=pt(mm,R+W/2+4),[x2,y2]=pt(mm,r2-w2/2-2);h+=`<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>`}
   svg.innerHTML=h;
-  const tot=k=>totIn(cur,k);
+  const tot=k=>totR(cur,k);
   $('csleep').textContent=fmtH(tot('sleep'));
-  $('cwork').textContent='ធ្វើការ '+fmtH(tot('work'));
+  const sw=sleepInWork(cur);
+  $('cwork').textContent='ធ្វើការ '+fmtH(tot('work'))+(sw?' · គេងពេលវេន '+fmtH(sw):'');
 }
+function aroundR(D){const d0=base(D),A=around(D);runs().forEach(rn=>{const s=Math.max(rn.at/60000,d0)-d0,e=Math.min(Date.now()/60000,d0+1440)-d0;if(e>s)A.push({a:{t:rn.t},os:s,oe:e,live:1})});return A}
+const totR=(D,t)=>aroundR(D).filter(x=>x.a.t===t).reduce((m,x)=>m+x.oe-x.os,0);
+function sleepInWork(D){const A=aroundR(D),W=A.filter(x=>x.a.t==='work');let m=0;A.filter(x=>x.a.t==='sleep').forEach(s=>W.forEach(w=>{m+=Math.max(0,Math.min(s.oe,w.oe)-Math.max(s.os,w.os))}));return m}
 
 function timers(){
-  $('timers').innerHTML=TYPES.map(t=>`<button class="tbtn${db.run&&db.run.t===t.k?' on':''}" data-t="${t.k}" style="background:${t.c};color:#fff"><span class="ti">${t.i}</span>${t.n}<small>${db.run&&db.run.t===t.k?'⏸ ចុចបញ្ឈប់':'▶ ចាប់ផ្ដើម'}</small></button>`).join('');
+  $('timers').innerHTML=TYPES.map(t=>`<button class="tbtn${runOf(t.k)?' on':''}" data-t="${t.k}" style="background:${t.c};color:#fff"><span class="ti">${t.i}</span>${t.n}<small>${runOf(t.k)?'⏸ ចុចបញ្ឈប់':'▶ ចាប់ផ្ដើម'}</small></button>`).join('');
   tick();
 }
 function tick(){
-  const el=$('run');
-  if(!db.run){el.style.display='none';return}
-  const t=TYPES.find(x=>x.k===db.run.t),m=Math.max(0,Math.floor((Date.now()-db.run.at)/60000));
+  const el=$('run'),R=runs();
+  if(!R.length){el.style.display='none';return}
   el.style.display='block';
-  const sd=new Date(db.run.at);el.innerHTML=`<div class="runrow"><span style="flex:1"><b style="color:${t.c}">● ${t.n}</b> ចាប់ពី ${hm(sd)}${ymd(sd)!==ymd(new Date())?' ('+dm(ymd(sd))+')':''} · ${fmtH(m)}</span><button data-runedit>✏️ កែម៉ោង</button><button data-runstop class="prim">⏹ បញ្ឈប់</button></div>`;
+  el.innerHTML=R.map(rn=>{const t=TYPES.find(x=>x.k===rn.t),m=Math.max(0,Math.floor((Date.now()-rn.at)/60000)),sd=new Date(rn.at),k=runKey(rn.t);return`<div class="runrow" style="padding:4px 0"><span style="flex:1">${t.i} <b style="color:${t.c}">${t.n}</b> ចាប់ពី ${hm(sd)}${ymd(sd)!==ymd(new Date())?' ('+dm(ymd(sd))+')':''} · ${fmtH(m)}</span><button data-runedit="${k}">✏️ កែម៉ោង</button><button data-runstop="${k}" class="prim">⏹ បញ្ឈប់</button></div>`}).join('');
 }
 const endFor=(r,now)=>r.t==='work'?Math.max(snap(now),r.at):now;
 function addAct(t,s,e,n,id){const S=new Date(s),E=new Date(e),a={id:id||uid(),t,s:hm(S),e:hm(E),n:n||''};if(ymd(E)!==ymd(S))a.ed=ymd(E);day(ymd(S)).acts.push(a)}
-function stopRun(now){const r=db.run;if(!r)return;const e=endFor(r,now);if(e-r.at>=60000)addAct(r.t,r.at,e,r.n);db.run=null}
+function stopRun(now,key='run'){const r=db[key];if(!r)return;const e=endFor(r,now);if(e-r.at>=60000)addAct(r.t,r.at,e,r.n);db[key]=null}
 function toggle(k){
   const now=Date.now();
-  if(db.run){
-    if(db.run.t===k){openAct('stop');return}
-    stopRun(now);
-  }
-  if(k==='work'){save();render();openShift();return}
+  if(k==='work'){if(db.wrun)openAct('stop','wrun');else openShift();return}
+  if(db.run){if(db.run.t===k){openAct('stop','run');return}stopRun(now,'run')}
   db.run={t:k,at:now};save();render();
 }
 
@@ -505,7 +511,7 @@ function meals(){
 function acts(){
   const L=around(cur),D=peek(cur),d0=base(cur),items=[];
   L.forEach(({a,k,s,e})=>{const t=TYPES.find(x=>x.k===a.t)||TYPES[3],ek=ymd(new Date(e*60000));items.push({m:Math.max(s-d0,-1),h:`<li class="ed" data-ea="${esc(a.id)}" data-k="${esc(k)}"><span class="lic" style="background:color-mix(in srgb,${t.c} 18%,transparent)">${t.i}</span><div><b>${t.n}</b> · ${esc(a.s)}${k!==cur?' ('+dm(k)+')':''} – ${esc(a.e)}${ek!==cur?' ('+dm(ek)+')':''} <span class="mut">(${fmtH(e-s)})</span>${a.n?`<div class="mut">${esc(a.n)}</div>`:''}</div><button class="x" data-del="${esc(a.id)}" data-k="${esc(k)}" aria-label="លុប">×</button></li>`})});
-  if(db.run){const t=TYPES.find(x=>x.k===db.run.t),sd=new Date(db.run.at);if(base(ymd(sd))<=d0||ymd(sd)===cur)items.push({m:Math.max(sd.getTime()/60000-d0,-1),h:`<li><span class="lic" style="background:color-mix(in srgb,${t.c} 18%,transparent)">${t.i}</span><div><b>${t.n}</b> · ${hm(sd)}${ymd(sd)!==cur?' ('+dm(ymd(sd))+')':''} – <i>កំពុងរាប់</i></div><span></span></li>`})}
+  runs().forEach(rn=>{const t=TYPES.find(x=>x.k===rn.t),sd=new Date(rn.at);if(base(ymd(sd))<=d0||ymd(sd)===cur)items.push({m:Math.max(sd.getTime()/60000-d0,-1),h:`<li><span class="lic" style="background:color-mix(in srgb,${t.c} 18%,transparent)">${t.i}</span><div><b>${t.n}</b> · ${hm(sd)}${ymd(sd)!==cur?' ('+dm(ymd(sd))+')':''} – <i>កំពុងរាប់</i></div><span></span></li>`})});
   mlOf(D).forEach(x=>{const m=MEALS.find(y=>y.k===x.k)||MEALS[3];items.push({m:x.time?mins(x.time):1500,h:`<li><span class="lic" style="background:color-mix(in srgb,${m.c} 18%,transparent)">${m.i}</span><div><b>${m.f}</b> · ${esc(x.time)||'—'}${x.food?` <span class="mut">· ${esc(x.food)}</span>`:''}</div><span></span></li>`})});
   (D.coffee||[]).forEach(t=>items.push({m:t.includes(':')?mins(t):1500,h:`<li><span class="lic" style="background:color-mix(in srgb,var(--coffee) 18%,transparent)">☕</span><div><b>កាហ្វេ</b> · ${esc(t)}</div><span></span></li>`}));
   (D.wts||[]).forEach(t=>items.push({m:mins(t),h:`<li><span class="lic" style="background:color-mix(in srgb,var(--water) 18%,transparent)">💧</span><div><b>ផឹកទឹក</b> · ${esc(t)} <span class="mut">(${db.cup} ml)</span></div><span></span></li>`}));
@@ -563,7 +569,7 @@ function advice(){
   // coffee
   if(cof>4)T.push(['☕',`កាហ្វេ ${cof} កែវ — លើសកម្រិតណែនាំ (៤ កែវ)។ សាកប្ដូរខ្លះទៅជាទឹក។`]);
   const lastC=(D.coffee||[]).filter(t=>t.includes(':')).sort().pop();
-  if(lastC&&!(db.run&&db.run.t==='work')&&mins(lastC)>=900&&wk<720)T.push(['☕',`ផឹកកាហ្វេចុងក្រោយម៉ោង ${lastC} — កាហ្វេក្នុង ៦ ម៉ោងមុនគេង អាចធ្វើឱ្យគេងមិនសូវលក់។`]);
+  if(lastC&&!db.wrun&&mins(lastC)>=900&&wk<720)T.push(['☕',`ផឹកកាហ្វេចុងក្រោយម៉ោង ${lastC} — កាហ្វេក្នុង ៦ ម៉ោងមុនគេង អាចធ្វើឱ្យគេងមិនសូវលក់។`]);
   // meals
   if(main<3&&(!today||nowM>=1230))T.push(['🍚',`អាហារចម្បងបាន ${main}/3 ពេល — កុំរំលងអាហារ ជាពិសេសថ្ងៃធ្វើការ។`]);
   if(wk>=1440)T.push(['🩺',`វេនធ្វើការ ${fmtH(wk)} — ក្រោយចេញវេន គួរផ្ដល់អាទិភាពលើការគេង ទឹក និងអាហារ មុនពេលធ្វើកិច្ចការផ្សេង។`]);
@@ -610,7 +616,7 @@ $('imp').onclick=()=>{mode='imp';$('dlgt').textContent='ស្ដារទិន
 $('dlgc').onclick=()=>dlg.close();
 $('dlgok').onclick=async()=>{
   if(mode==='exp'){try{await navigator.clipboard.writeText($('dlgx').value);$('dlgm').textContent='បានចម្លងរួចរាល់ ✓'}catch(e){$('dlgx').select();$('dlgm').textContent='សូមចុចជាប់លើអក្សរ ហើយជ្រើស Copy។'}return}
-  try{const d=JSON.parse($('dlgx').value);if(!d||!d.days)throw 0;db=Object.assign({days:{},goal:8,cup:250,run:null},d);Object.keys(db.days).forEach(k=>dirty.add(k));save();render();dlg.close()}catch(e){$('dlgm').textContent='ទិន្នន័យមិនត្រឹមត្រូវ។'}
+  try{const d=JSON.parse($('dlgx').value);if(!d||!d.days)throw 0;db=Object.assign({days:{},goal:8,cup:250,run:null,wrun:null},d);migRun();Object.keys(db.days).forEach(k=>dirty.add(k));save();render();dlg.close()}catch(e){$('dlgm').textContent='ទិន្នន័យមិនត្រឹមត្រូវ។'}
 };
 
 const clean=o=>JSON.parse(JSON.stringify(o));
@@ -623,7 +629,7 @@ async function flush(){
     for(let i=0;i<ks.length||(i===0&&metaDirty);i+=400){
       const b=fs.batch();
       ks.slice(i,i+400).forEach(k=>{if(db.days[k])b.set(ref.collection('days').doc(k),clean(db.days[k]))});
-      if(i===0&&metaDirty){b.set(ref.collection('meta').doc('settings'),{goal:db.goal,cup:db.cup,run:db.run||null,lw:db.lw||0});metaDirty=false}
+      if(i===0&&metaDirty){b.set(ref.collection('meta').doc('settings'),{goal:db.goal,cup:db.cup,run:db.run||null,wrun:db.wrun||null,lw:db.lw||0});metaDirty=false}
       await b.commit();
     }
     ks.forEach(k=>pending.delete(k));setStatus('បាន sync ✓');
@@ -655,11 +661,11 @@ async function onUser(u){
     snap.forEach(d=>{remote.add(d.id);db.days[d.id]=d.data()});
     Object.keys(db.days).forEach(k=>{if(!remote.has(k))pending.add(k)});
     const m=await ref.collection('meta').doc('settings').get();
-    if(m.exists){const v=m.data();db.goal=v.goal||8;db.cup=v.cup||250;db.run=v.run||null}else metaDirty=true;
+    if(m.exists){const v=m.data();db.goal=v.goal||8;db.cup=v.cup||250;db.run=v.run||null;db.wrun=v.wrun||null;migRun()}else metaDirty=true;
     persist();render();await flush();await movePhotosUp();pFor='';loadPhotos();
   }catch(e){setStatus('sync មិនបាន ('+(e.code||'offline')+')')}
   unsub.push(ref.collection('days').onSnapshot(s=>{let ch=false;s.docChanges().forEach(c=>{if(c.doc.metadata.hasPendingWrites||pending.has(c.doc.id))return;if(c.type==='removed')delete db.days[c.doc.id];else db.days[c.doc.id]=c.doc.data();ch=true});if(ch){persist();render()}},e=>setStatus('sync មិនបាន ('+e.code+')')));
-  unsub.push(ref.collection('meta').doc('settings').onSnapshot(d=>{if(!d.exists||d.metadata.hasPendingWrites||metaDirty)return;const v=d.data();db.goal=v.goal||8;db.cup=v.cup||250;db.run=v.run||null;db.lw=Math.max(db.lw||0,v.lw||0);persist();render()}));
+  unsub.push(ref.collection('meta').doc('settings').onSnapshot(d=>{if(!d.exists||d.metadata.hasPendingWrites||metaDirty)return;const v=d.data();db.goal=v.goal||8;db.cup=v.cup||250;db.run=v.run||null;db.wrun=v.wrun||null;migRun();db.lw=Math.max(db.lw||0,v.lw||0);persist();render()}));
 }
 function startFb(){
   const c=getCfg();acctView(null);
@@ -686,7 +692,7 @@ function openAct(mode,ref){
   aMode=mode;aRef=ref||null;$('aMsg').textContent='';const now=Date.now();
   const show=(id,v)=>$(id).style.display=v?'':'none';
   show('aEw',mode!=='run');show('aDel',mode==='edit');show('aTw',mode==='edit'||mode==='new');show('aNw',mode!=='run');
-  if(mode==='stop'||mode==='run'){const r=db.run,t=TYPES.find(x=>x.k===r.t);$('aH').textContent=(mode==='stop'?'បញ្ឈប់ ':'កែម៉ោងចាប់ផ្ដើម ')+t.n;$('aT').value=r.t;$('aS').value=dtl(r.at);$('aE').value=dtl(endFor(r,now));$('aN').value=r.n||''}
+  if(mode==='stop'||mode==='run'){const r=db[aRef],t=TYPES.find(x=>x.k===r.t);$('aH').textContent=(mode==='stop'?'បញ្ឈប់ ':'កែម៉ោងចាប់ផ្ដើម ')+t.n;$('aT').value=r.t;$('aS').value=dtl(r.at);$('aE').value=dtl(endFor(r,now));$('aN').value=r.n||''}
   else if(mode==='edit'){const a=day(ref.k).acts.find(x=>x.id===ref.id);if(!a)return;const[s,e]=span(ref.k,a);$('aH').textContent='កែសកម្មភាព';$('aT').value=a.t;$('aS').value=dtl(s*60000);$('aE').value=dtl(e*60000);$('aN').value=a.n||''}
   else{$('aH').textContent='បន្ថែមសកម្មភាព';$('aT').value='sleep';const d=parse(cur);d.setHours(new Date().getHours()-1,0);$('aS').value=dtl(d);$('aE').value=dtl(d.getTime()+3600000);$('aN').value=''}
   $('actD').showModal();
@@ -695,9 +701,9 @@ $('aC').onclick=()=>$('actD').close();
 $('aOk').onclick=()=>{
   const s=pdtl($('aS').value),e=pdtl($('aE').value),n=$('aN').value.trim();
   if(isNaN(s)){$('aMsg').textContent='សូមដាក់ម៉ោងចាប់ផ្ដើម';return}
-  if(aMode==='run'){if(s>Date.now()+3600000){$('aMsg').textContent='ម៉ោងចាប់ផ្ដើមមិនទាន់ដល់';return}db.run.at=s;save();render();$('actD').close();return}
+  if(aMode==='run'){if(s>Date.now()+3600000){$('aMsg').textContent='ម៉ោងចាប់ផ្ដើមមិនទាន់ដល់';return}db[aRef].at=s;save();render();$('actD').close();return}
   if(isNaN(e)||e<=s){$('aMsg').textContent='ម៉ោងបញ្ចប់ត្រូវក្រោយម៉ោងចាប់ផ្ដើម';return}
-  if(aMode==='stop'){addAct(db.run.t,s,e,n);db.run=null}
+  if(aMode==='stop'){addAct(db[aRef].t,s,e,n);db[aRef]=null}
   else if(aMode==='edit'){const D=day(aRef.k),i=D.acts.findIndex(x=>x.id===aRef.id);if(i>=0)D.acts.splice(i,1);addAct($('aT').value,s,e,n,aRef.id)}
   else addAct($('aT').value,s,e,n);
   save();render();$('actD').close();
@@ -705,7 +711,7 @@ $('aOk').onclick=()=>{
 $('aDel').onclick=()=>{const D=day(aRef.k),i=D.acts.findIndex(x=>x.id===aRef.id);if(i<0)return;const[g]=D.acts.splice(i,1),k=aRef.k;save();render();$('actD').close();showUndo(()=>{day(k).acts.push(g);save();render()})};
 $('addAct').onclick=()=>openAct('new');
 $('acts').addEventListener('click',e=>{if(e.target.closest('[data-del]'))return;const li=e.target.closest('[data-ea]');if(li)openAct('edit',{id:li.dataset.ea,k:li.dataset.k})});
-$('run').addEventListener('click',e=>{if(e.target.closest('[data-runedit]'))openAct('run');else if(e.target.closest('[data-runstop]'))openAct('stop')});
+$('run').addEventListener('click',e=>{const a=e.target.closest('[data-runedit]'),b=e.target.closest('[data-runstop]');if(a)openAct('run',a.dataset.runedit);else if(b)openAct('stop',b.dataset.runstop)});
 $('foods').addEventListener('click',e=>{const b=e.target.closest('[data-food]');if(!b)return;const f=b.dataset.food;let L=$('mF').value.split(', ').filter(Boolean);L=L.includes(f)?L.filter(x=>x!==f):[...L,f];$('mF').value=L.join(', ');mPicked=true;meals()});
 $('tags').addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(!b)return;const D=day(),T=D.tags||(D.tags=[]),t=b.dataset.tag,i=T.indexOf(t);i<0?T.push(t):T.splice(i,1);save();mood()});
 
@@ -715,7 +721,7 @@ $('qbar').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!
   else if(q==='meal'){$('mealF').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('mF').focus(),400)}
   else toggle(q);
   b.animate&&b.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:250})});
-function qbar(){document.querySelectorAll('#qbar [data-q]').forEach(b=>{const q=b.dataset.q;b.classList.toggle('on',!!(db.run&&db.run.t===q));if(q==='sleep'||q==='work'){const t=TYPES.find(x=>x.k===q);b.lastChild.textContent=db.run&&db.run.t===q?'បញ្ឈប់':t.n}})}
+function qbar(){document.querySelectorAll('#qbar [data-q]').forEach(b=>{const q=b.dataset.q;b.classList.toggle('on',!!runOf(q));if(q==='sleep'||q==='work'){const t=TYPES.find(x=>x.k===q);b.lastChild.textContent=runOf(q)?'បញ្ឈប់':t.n}})}
 
 // ---- Zepp sleep + photos
 const getD=id=>(+$(id+'H').value||0)*60+(+$(id+'M').value||0);
@@ -882,7 +888,7 @@ $('shOk').onclick=()=>{
   const d=$('shD').value;if(!d)return;const s=parse(d);s.setHours(shH);const n=$('shN').value.trim();
   if(!shL){
     if(s.getTime()>Date.now()+3600000){$('shInfo').textContent='ម៉ោងចូលមិនទាន់ដល់ — សូមជ្រើសរយៈពេល';return}
-    db.run={t:'work',at:s.getTime(),n};
+    db.wrun={t:'work',at:s.getTime(),n};
   }else{
     const e=new Date(s.getTime()+shL*3600000),a={id:uid(),t:'work',s:hm(s),e:hm(e),n};if(ymd(e)!==d)a.ed=ymd(e);day(d).acts.push(a);
   }
@@ -920,7 +926,7 @@ setInterval(checkRem,60000);setTimeout(checkRem,3000);
 startFb();
 
 render();
-setInterval(()=>{tick();if(cur===ymd(new Date())||db.run)ring()},30000);
+setInterval(()=>{tick();if(cur===ymd(new Date())||runs().length)ring()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 }
 </script>
