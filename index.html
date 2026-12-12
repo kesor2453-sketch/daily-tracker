@@ -88,6 +88,24 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
 </section>
 
 <style>
+.adv{margin-top:16px}
+.meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+@media(max-width:600px){.meters{grid-template-columns:minmax(0,1fr)}}
+.meter b{font-size:22px;line-height:1.2;display:block}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 2px}
+.bar i{display:block;height:100%;border-radius:99px}
+.tips{list-style:none;margin:0;padding:0}
+.tips li{padding:8px 0 8px 30px;border-top:1px solid var(--line);position:relative}
+.tips li::before{content:attr(data-i);position:absolute;left:0;top:7px;font-size:18px}
+</style>
+<section class="card adv">
+  <h2 id="advH">សង្ខេប និងណែនាំ</h2>
+  <div class="meters" id="meters"></div>
+  <ul class="tips" id="tips"></ul>
+  <p class="mut" style="margin:8px 0 0">គោលដៅ៖ គេង ៧–៩ ម៉ោង/ថ្ងៃ · ហាត់ប្រាណ ១៥០ នាទី/សប្ដាហ៍ · កាហ្វេ មិនលើស ៤ កែវ/ថ្ងៃ (កាហ្វេអ៊ីន ~៤០០ mg)</p>
+</section>
+
+<style>
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
 @media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .glasses{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
@@ -411,26 +429,62 @@ function week(){
   $('week').innerHTML=cols.map(c=>`<div class="col${c.k===cur?' cur':''}"><div class="bars" title="គេង ${c.s.toFixed(1)}h · ធ្វើការ ${c.w.toFixed(1)}h · ទឹក ${c.wa}"><span style="height:${c.s/mx*100}%;background:var(--sleep)"></span><span style="height:${c.w/mx*100}%;background:var(--work)"></span><span style="height:${c.wa/mx*100}%;background:var(--water)"></span><span style="height:${c.co/mx*100}%;background:var(--coffee)"></span></div>${c.s?c.s.toFixed(1)+'h':'–'}<span>${KM_D[c.d.getDay()].slice(0,3)} ${c.d.getDate()}</span></div>`).join('');
 }
 
-function render(){label();ring();timers();stats();water();meals();acts();mood();week()}
+function advice(){
+  const today=cur===ymd(new Date()),D=peek(cur),nowM=new Date().getHours()*60+new Date().getMinutes();
+  const sl=totIn(cur,'sleep'),ex=totIn(cur,'ex'),sh=around(cur).filter(x=>x.a.t==='work').reduce((m,x)=>Math.max(m,x.e-x.s),0),wk=sh;
+  let wSl=0,wEx=0,nd=0;for(let i=0;i<7;i++){const d=parse(cur);d.setDate(d.getDate()-i);const k=ymd(d);const s=totIn(k,'sleep');wEx+=totIn(k,'ex');if(s){wSl+=s;nd++}}
+  const avgSl=nd?wSl/nd:0,ml=mlOf(D),main=['b','l','d'].filter(k=>ml.some(x=>x.k===k)).length,cof=(D.coffee||[]).length;
+  const goalW=db.goal+(wk>=720?2:0),wa=D.water,pct=(a,b)=>Math.min(100,Math.round(a/b*100));
+  const col=p=>p>=100?'#1f9d55':p>=60?'#f2a900':'#ff6b4a';
+  const M=[
+    {n:'គេង',v:fmtH(sl),g:'គោលដៅ 7h',p:pct(sl,420)},
+    {n:'ផឹកទឹក',v:wa+'/'+goalW+' កែវ',g:(wa*db.cup/1000).toFixed(1)+' / '+(goalW*db.cup/1000).toFixed(1)+' L',p:pct(wa,goalW)},
+    {n:'ហាត់ប្រាណ (៧ ថ្ងៃ)',v:Math.round(wEx)+'/150 នាទី',g:'ថ្ងៃនេះ '+fmtH(ex),p:pct(wEx,150)}];
+  $('meters').innerHTML=M.map(m=>`<div class="meter"><span class="mut">${m.n}</span><b>${m.v}</b><div class="bar"><i style="width:${m.p}%;background:${col(m.p)}"></i></div><span class="mut">${m.g}</span></div>`).join('');
+  const T=[];
+  // sleep
+  if(sl<420){const need=420-sl;T.push(['😴',sl?`គេងបាន ${fmtH(sl)} — នៅខ្វះ ${fmtH(need)} ទៀតដើម្បីដល់ 7 ម៉ោង។${wk>=720?' ក្រោយវេនវែង គួរគេងសងនៅពេលចេញពីការងារ ឬគេងខ្លី (nap) ២០–៩០ នាទី។':''}`:(today?'មិនទាន់កត់ការគេងសម្រាប់ថ្ងៃនេះ — ចុច «គេង» ពេលចូលគេង ឬបន្ថែមដោយដៃ។':'មិនមានកំណត់ត្រាការគេងនៅថ្ងៃនេះទេ។')])}
+  else if(sl>600)T.push(['😴',`គេង ${fmtH(sl)} — ច្រើនជាងធម្មតា។ បើអស់កម្លាំងញឹកញាប់ ទោះគេងច្រើនក៏ដោយ គួរតាមដានបន្ថែម។`]);
+  else T.push(['✅',`គេង ${fmtH(sl)} — ល្អ ស្ថិតក្នុងចន្លោះ 7–9 ម៉ោង។`]);
+  if(nd>=3&&avgSl<420)T.push(['📉',`មធ្យម ${nd} ថ្ងៃចុងក្រោយ គេងបាន ${fmtH(Math.round(avgSl))}/ថ្ងៃ — ខ្វះសរុបប្រហែល ${fmtH(Math.round(420*nd-wSl))} ក្នុងសប្ដាហ៍នេះ។`]);
+  // water
+  const left=goalW-wa;
+  if(left>0){let s=`ផឹកទឹកនៅខ្វះ ${left} កែវ (${left*db.cup} ml)`;if(today&&nowM<1260){const hrs=Math.max(1,(1320-nowM)/60);s+=` — ប្រហែល ${Math.max(1,Math.round(left/hrs*10)/10)} កែវ/ម៉ោង ពីឥឡូវដល់ម៉ោង ១០ យប់`}s+='។';if(wk>=720)s+=' ថ្ងៃធ្វើការវេនវែង បានបន្ថែមគោលដៅ ២ កែវ។';T.push(['💧',s])}
+  else T.push(['✅',`ផឹកទឹកបាន ${wa} កែវ — គ្រប់គោលដៅហើយ។`]);
+  // exercise
+  const exLeft=150-wEx;
+  if(exLeft>0){const days=today?7-new Date().getDay():3;T.push(['🏃',`ហាត់ប្រាណ ៧ ថ្ងៃចុងក្រោយ ${Math.round(wEx)} នាទី — នៅខ្វះ ${Math.round(exLeft)} នាទី។ ${ex<30?'ថ្ងៃនេះសាកដើរលឿន ឬហាត់ ៣០ នាទី។':''}${wk>=720&&ex<30?' បើទើបចេញវេនវែង ដើរស្រាលៗ ១០–១៥ នាទីក៏បាន។':''}`])}
+  else T.push(['✅',`ហាត់ប្រាណ ${Math.round(wEx)} នាទីក្នុង ៧ ថ្ងៃ — គ្រប់គោលដៅ ១៥០ នាទី។`]);
+  // coffee
+  if(cof>4)T.push(['☕',`កាហ្វេ ${cof} កែវ — លើសកម្រិតណែនាំ (៤ កែវ)។ សាកប្ដូរខ្លះទៅជាទឹក។`]);
+  const lastC=(D.coffee||[]).filter(t=>t.includes(':')).sort().pop();
+  if(lastC&&!(db.run&&db.run.t==='work')&&mins(lastC)>=900&&wk<720)T.push(['☕',`ផឹកកាហ្វេចុងក្រោយម៉ោង ${lastC} — កាហ្វេក្នុង ៦ ម៉ោងមុនគេង អាចធ្វើឱ្យគេងមិនសូវលក់។`]);
+  // meals
+  if(main<3&&(!today||nowM>=1230))T.push(['🍚',`អាហារចម្បងបាន ${main}/3 ពេល — កុំរំលងអាហារ ជាពិសេសថ្ងៃធ្វើការ។`]);
+  if(wk>=1440)T.push(['🩺',`វេនធ្វើការ ${fmtH(wk)} — ក្រោយចេញវេន គួរផ្ដល់អាទិភាពលើការគេង ទឹក និងអាហារ មុនពេលធ្វើកិច្ចការផ្សេង។`]);
+  $('advH').textContent=today?'សង្ខេប និងណែនាំថ្ងៃនេះ':'សង្ខេប ថ្ងៃ '+dm(cur);
+  $('tips').innerHTML=T.map(([i,t])=>`<li data-i="${i}">${esc(t)}</li>`).join('');
+}
+function render(){label();ring();timers();stats();water();meals();acts();mood();week();advice()}
 
 $('timers').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)toggle(b.dataset.t)});
 $('prev').onclick=()=>{const d=parse(cur);d.setDate(d.getDate()-1);cur=ymd(d);render()};
 $('next').onclick=()=>{const d=parse(cur);d.setDate(d.getDate()+1);cur=ymd(d);render()};
 $('today').onclick=()=>{cur=ymd(new Date());render()};
-$('wplus').onclick=()=>{const D=day();D.water++;db.lw=Date.now();if(cur===ymd(new Date()))(D.wts||(D.wts=[])).push(hm(new Date()));save();water();stats();week();acts()};
-$('wminus').onclick=()=>{const D=day();if(D.water>0)D.water--;if(D.wts&&D.wts.length>D.water)D.wts.length=D.water;save();water();stats();week();acts()};
-$('glasses').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const D=day(),i=+b.dataset.g,was=D.water;D.water=D.water===i+1?i:i+1;if(D.water>was){db.lw=Date.now();if(cur===ymd(new Date())){D.wts=D.wts||[];for(let j=was;j<D.water;j++)D.wts.push(hm(new Date()))}}else if(D.wts&&D.wts.length>D.water)D.wts.length=D.water;save();water();stats();week();acts()});
+$('wplus').onclick=()=>{const D=day();D.water++;db.lw=Date.now();if(cur===ymd(new Date()))(D.wts||(D.wts=[])).push(hm(new Date()));save();water();stats();week();acts();advice()};
+$('wminus').onclick=()=>{const D=day();if(D.water>0)D.water--;if(D.wts&&D.wts.length>D.water)D.wts.length=D.water;save();water();stats();week();acts();advice()};
+$('glasses').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const D=day(),i=+b.dataset.g,was=D.water;D.water=D.water===i+1?i:i+1;if(D.water>was){db.lw=Date.now();if(cur===ymd(new Date())){D.wts=D.wts||[];for(let j=was;j<D.water;j++)D.wts.push(hm(new Date()))}}else if(D.wts&&D.wts.length>D.water)D.wts.length=D.water;save();water();stats();week();acts();advice()});
 const nowT=()=>cur===ymd(new Date())?hm(new Date()):'—';
-$('cplus').onclick=()=>{const D=day();(D.coffee||(D.coffee=[])).push(nowT());save();water();stats();week();acts()};
-$('cminus').onclick=()=>{const D=day();if(D.coffee&&D.coffee.length)D.coffee.pop();save();water();stats();week();acts()};
-$('cups').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const D=day(),[g]=D.coffee.splice(+b.dataset.c,1);save();water();stats();week();acts();showUndo(()=>{day().coffee.push(g);day().coffee.sort();save();water();stats();week();acts()})});
+$('cplus').onclick=()=>{const D=day();(D.coffee||(D.coffee=[])).push(nowT());save();water();stats();week();acts();advice()};
+$('cminus').onclick=()=>{const D=day();if(D.coffee&&D.coffee.length)D.coffee.pop();save();water();stats();week();acts();advice()};
+$('cups').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const D=day(),[g]=D.coffee.splice(+b.dataset.c,1);save();water();stats();week();acts();advice();showUndo(()=>{day().coffee.push(g);day().coffee.sort();save();water();stats();week();acts();advice()})});
 $('goal').onchange=e=>{db.goal=Math.max(1,+e.target.value||8);save();water();stats()};
 $('cup').onchange=e=>{db.cup=Math.max(50,+e.target.value||250);save();water()};
 let mSel='b',mPicked=false;
 $('mK').addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(!b)return;mSel=b.dataset.mk;mPicked=true;meals()});
 $('mT').addEventListener('input',()=>{if(!mPicked||mSel!=='s'){mSel=mealKind($('mT').value||'12:00');mPicked=true;meals()}});
-$('mealF').addEventListener('submit',e=>{e.preventDefault();const t=$('mT').value,f=$('mF').value.trim();if(!t&&!f)return;mlOf(day()).push({id:uid(),k:mSel,time:t,food:f});$('mF').value='';mPicked=false;save();meals();stats();acts()});
-$('meals').addEventListener('click',e=>{const b=e.target.closest('[data-dm]');if(!b)return;const ML=mlOf(day()),i=ML.findIndex(x=>x.id===b.dataset.dm);if(i<0)return;const[g]=ML.splice(i,1);save();meals();stats();acts();showUndo(()=>{mlOf(day()).push(g);save();meals();stats();acts()})});
+$('mealF').addEventListener('submit',e=>{e.preventDefault();const t=$('mT').value,f=$('mF').value.trim();if(!t&&!f)return;mlOf(day()).push({id:uid(),k:mSel,time:t,food:f});$('mF').value='';mPicked=false;save();meals();stats();acts();advice()});
+$('meals').addEventListener('click',e=>{const b=e.target.closest('[data-dm]');if(!b)return;const ML=mlOf(day()),i=ML.findIndex(x=>x.id===b.dataset.dm);if(i<0)return;const[g]=ML.splice(i,1);save();meals();stats();acts();advice();showUndo(()=>{mlOf(day()).push(g);save();meals();stats();acts();advice()})});
 $('acts').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const k=b.dataset.k,D=day(k),i=D.acts.findIndex(a=>a.id===b.dataset.del);if(i<0)return;const[gone]=D.acts.splice(i,1);save();render();showUndo(()=>{day(k).acts.push(gone);save();render()})});
 $('moods').addEventListener('click',e=>{const b=e.target.closest('[data-mood]');if(!b)return;const D=day(),v=+b.dataset.mood;D.mood=D.mood===v?0:v;save();mood()});
 $('note').addEventListener('input',e=>{day().note=e.target.value;save()});
