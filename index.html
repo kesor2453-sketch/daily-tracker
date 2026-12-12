@@ -654,7 +654,7 @@ function acctView(u){
 }
 async function onUser(u){
   unsub.forEach(f=>f());unsub=[];uidV=u?u.uid:null;acctView(u);
-  if(!u){setStatus('មិនទាន់ sync');return}
+  if(!u){setStatus('មិនទាន់ sync');applyImport();return}
   setStatus('កំពុង sync…');
   const ref=userRef();
   try{
@@ -663,15 +663,33 @@ async function onUser(u){
     Object.keys(db.days).forEach(k=>{if(!remote.has(k))pending.add(k)});
     const m=await ref.collection('meta').doc('settings').get();
     if(m.exists){const v=m.data();db.goal=v.goal||8;db.cup=v.cup||250;db.run=v.run||null;db.wrun=v.wrun||null;migRun()}else metaDirty=true;
-    persist();render();await flush();await movePhotosUp();pFor='';loadPhotos();
+    persist();render();await flush();await movePhotosUp();pFor='';loadPhotos();applyImport();
   }catch(e){setStatus('sync មិនបាន ('+(e.code||'offline')+')')}
   unsub.push(ref.collection('days').onSnapshot(s=>{let ch=false;s.docChanges().forEach(c=>{if(c.doc.metadata.hasPendingWrites||pending.has(c.doc.id))return;if(c.type==='removed')delete db.days[c.doc.id];else db.days[c.doc.id]=c.doc.data();ch=true});if(ch){persist();render()}},e=>setStatus('sync មិនបាន ('+e.code+')')));
   unsub.push(ref.collection('meta').doc('settings').onSnapshot(d=>{if(!d.exists||d.metadata.hasPendingWrites||metaDirty)return;const v=d.data();db.goal=v.goal||8;db.cup=v.cup||250;db.run=v.run||null;db.wrun=v.wrun||null;migRun();db.lw=Math.max(db.lw||0,v.lw||0);persist();render()}));
 }
+// ---- import from Apple Health (iOS Shortcut opens ?bed=..&wake=..&steps=..)
+let impQ=null;
+try{const q=new URLSearchParams(location.search);if(q.has('bed')||q.has('steps')||q.has('hr'))impQ=q}catch(e){}
+const pTime=v=>{if(!v)return NaN;v=v.trim();const m=v.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{1,2}):(\d{2})$/);return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime():new Date(v).getTime()};
+const pNum=v=>{if(v==null||v==='')return null;const n=parseFloat(String(v).replace(/[^\d.,-]/g,'').replace(/,(?=\d{3}\b)/g,'').replace(',','.'));return isNaN(n)?null:n};
+let impDone=false;
+function applyImport(){
+  if(!impQ||impDone)return;impDone=true;const q=impQ;
+  try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
+  const b=pTime(q.get('bed')),w=pTime(q.get('wake'));const got=[];
+  let dk=q.get('date')||(isNaN(w)?ymd(new Date()):ymd(new Date(w)));
+  cur=dk;const D=day(dk),z=D.zepp||(D.zepp={});
+  if(!isNaN(b)&&!isNaN(w)&&w>b&&w-b<20*3600000){const old=z.act&&findAct(z.act);if(old){const X=day(old.k);X.acts=X.acts.filter(x=>x.id!==z.act)}const id=z.act||uid();addAct('sleep',b,w,'Apple Health',id);z.act=id;got.push('😴 '+hm(new Date(b))+'–'+hm(new Date(w)))}
+  const f=(k,key,lab,int=true)=>{const n=pNum(q.get(k));if(n!=null){z[key]=int?Math.round(n):Math.round(n*100)/100;got.push(lab+' '+z[key])}};
+  f('steps','steps','👣');f('hr','hr','❤️');f('hra','hra','💗');f('kcal','kcal','🔥');f('dist','dist','📏',false);
+  save();render();zepp(true);
+  notify('📲 នាំចូលពី Apple Health ✓',got.length?got.join(' · '):'មិនមានទិន្នន័យ','import');
+}
 function startFb(){
   const c=getCfg();acctView(null);
-  if(!c){setStatus('មិនទាន់ sync');return}
-  if(typeof firebase==='undefined'){setStatus('Sync មិនដំណើរការនៅទីនេះ');return}
+  if(!c){setStatus('មិនទាន់ sync');applyImport();return}
+  if(typeof firebase==='undefined'){setStatus('Sync មិនដំណើរការនៅទីនេះ');applyImport();return}
   try{if(!firebase.apps.length)firebase.initializeApp(c);fs=firebase.firestore();firebase.auth().onAuthStateChanged(onUser)}catch(e){setStatus('config មិនត្រឹមត្រូវ')}
 }
 const authErr=e=>({'auth/invalid-credential':'Email ឬ password មិនត្រូវ','auth/wrong-password':'Password មិនត្រូវ','auth/user-not-found':'រកមិនឃើញគណនី','auth/email-already-in-use':'Email នេះមានគណនីរួចហើយ — សូមចុច «ចូល»','auth/weak-password':'Password ត្រូវមានយ៉ាងតិច ៦ តួ','auth/invalid-email':'Email មិនត្រឹមត្រូវ','auth/operation-not-allowed':'សូមបើក Email/Password ក្នុង Firebase Authentication'}[e.code]||e.message);
