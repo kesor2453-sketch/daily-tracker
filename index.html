@@ -98,6 +98,9 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .row>*{flex:1 1 120px}
 .wbig{font-size:30px;font-weight:700;color:var(--water);line-height:1.1}
+.mtag{display:inline-block;padding:1px 10px;border-radius:99px;color:#fff;font-size:13px;margin-inline-end:6px}
+.mform{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+#mK button{font-size:14px}
 .meal{display:grid;grid-template-columns:44px minmax(0,1fr) 92px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .meal:last-child{border:0}
 .chk{width:44px;height:44px;padding:0;border-radius:50%;border:2px solid var(--work);background:transparent;font-size:20px;color:#fff}
@@ -134,7 +137,15 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
   </div>
   <div class="card">
     <h2>អាហារ</h2>
-    <div id="meals"></div>
+    <ul class="list" id="meals"></ul>
+    <form id="mealF" class="mform">
+      <div class="moods" id="mK"></div>
+      <div class="row" style="margin-top:8px">
+        <input id="mT" type="time" aria-label="ម៉ោងញ៉ាំ" style="flex:0 0 120px">
+        <input id="mF" placeholder="ញ៉ាំអ្វី? (ឧ. បាយសាច់ជ្រូក)" aria-label="ម្ហូប">
+        <button class="prim" style="flex:0 0 auto">+ បន្ថែម</button>
+      </div>
+    </form>
   </div>
 </section>
 
@@ -255,7 +266,9 @@ const FIREBASE_CONFIG={
 };
 const K='dailyTracker.v1';
 const TYPES=[{k:'sleep',n:'គេង',c:'var(--sleep)'},{k:'work',n:'ធ្វើការ',c:'var(--work)'},{k:'ex',n:'ហាត់ប្រាណ',c:'var(--ex)'},{k:'rest',n:'សម្រាក/ផ្សេងៗ',c:'var(--rest)'}];
-const MEALS=[{k:'b',n:'អាហារពេលព្រឹក',t:'07:00'},{k:'l',n:'អាហារថ្ងៃត្រង់',t:'12:00'},{k:'d',n:'អាហារពេលល្ងាច',t:'18:30'},{k:'s',n:'អាហារសម្រន់',t:''}];
+const MEALS=[{k:'b',n:'ព្រឹក',f:'អាហារពេលព្រឹក',t:'07:00',c:'#f2a900'},{k:'l',n:'ថ្ងៃត្រង់',f:'អាហារថ្ងៃត្រង់',t:'12:00',c:'#ff6b4a'},{k:'d',n:'ល្ងាច',f:'អាហារពេលល្ងាច',t:'18:30',c:'#5b5fd6'},{k:'s',n:'សម្រន់',f:'អាហារសម្រន់',t:'',c:'#20a4c8'}];
+const mealKind=t=>{const m=mins(t);return m>=240&&m<630?'b':m>=630&&m<870?'l':m>=990&&m<1350?'d':'s'};
+const mlOf=D=>{if(!D)return[];if(!D.ml){D.ml=[];Object.entries(D.meals||{}).forEach(([k,v])=>{if(v&&v.on)D.ml.push({id:k+Math.random().toString(36).slice(2,6),k,time:v.time||'',food:v.food||''})})}return D.ml};
 const MOODS=['😞','😕','😐','🙂','😄'];
 const KM_D=['អាទិត្យ','ចន្ទ','អង្គារ','ពុធ','ព្រហស្បតិ៍','សុក្រ','សៅរ៍'];
 const KM_M=['មករា','កុម្ភៈ','មីនា','មេសា','ឧសភា','មិថុនា','កក្កដា','សីហា','កញ្ញា','តុលា','វិច្ឆិកា','ធ្នូ'];
@@ -278,7 +291,7 @@ const persist=()=>{try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}};
 let fs=null,uidV=null,flushT,unsub=[],metaDirty=false;const dirty=new Set(),pending=new Set();
 const save=()=>{persist();if(!uidV){dirty.clear();return}dirty.forEach(k=>pending.add(k));dirty.clear();metaDirty=true;clearTimeout(flushT);flushT=setTimeout(flush,700);setStatus('កំពុង sync…')};
 let cur=ymd(new Date());
-const day=(d=cur)=>{dirty.add(d);return db.days[d]||(db.days[d]={acts:[],meals:{},water:0,mood:0,note:''})};
+const day=(d=cur)=>{dirty.add(d);return db.days[d]||(db.days[d]={acts:[],ml:[],water:0,mood:0,note:''})};
 const peek=d=>db.days[d]||{acts:[],meals:{},water:0};
 function around(D){const out=[],d0=base(D),d1=d0+1440;for(let i=-4;i<=0;i++){const dt=parse(D);dt.setDate(dt.getDate()+i);const k=ymd(dt),X=db.days[k];if(!X)continue;X.acts.forEach(a=>{const[s,e]=span(k,a);if(e>d0&&s<d1)out.push({a,k,s,e,os:Math.max(s,d0)-d0,oe:Math.min(e,d1)-d0})})}return out.sort((x,y)=>x.s-y.s)}
 const totIn=(D,t)=>around(D).filter(x=>x.a.t===t).reduce((m,x)=>m+x.oe-x.os,0);
@@ -327,7 +340,7 @@ function toggle(k){
 
 function stats(){
   const D=day(),tot=k=>totIn(cur,k);
-  const meals=MEALS.filter(m=>D.meals[m.k]&&D.meals[m.k].on).length;
+  const ML=mlOf(D),meals=['b','l','d'].filter(k=>ML.some(x=>x.k===k)).length;
   $('stats').innerHTML=`<div><span class="mut">ហាត់ប្រាណ</span><b>${fmtH(tot('ex'))}</b></div><div><span class="mut">កាហ្វេ</span><b>${(D.coffee||[]).length}</b></div><div><span class="mut">ទឹក</span><b>${D.water}/${db.goal}</b></div><div><span class="mut">អាហារ</span><b>${meals}/3</b></div>`;
   $('legend').innerHTML=TYPES.map(t=>`<span><i style="background:${t.c}"></i>${t.n}</span>`).join('');
 }
@@ -346,8 +359,10 @@ function water(){
 }
 
 function meals(){
-  const D=day();
-  $('meals').innerHTML=MEALS.map(m=>{const v=D.meals[m.k]||{};return`<div class="meal"><button class="chk${v.on?' on':''}" data-m="${m.k}" aria-label="${m.n}">${v.on?'✓':''}</button><div><label for="mf-${m.k}">${m.n}</label><input id="mf-${m.k}" data-mf="${m.k}" placeholder="ញ៉ាំអ្វីខ្លះ?" value="${esc(v.food)}"></div><input type="time" data-mt="${m.k}" aria-label="ម៉ោង ${m.n}" value="${esc(v.time)}"></div>`}).join('');
+  const ML=mlOf(day()).slice().sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+  $('meals').innerHTML=ML.length?ML.map(x=>{const m=MEALS.find(y=>y.k===x.k)||MEALS[3];return`<li><span class="dot" style="background:${m.c}"></span><div><span class="mtag" style="background:${m.c}">${m.n}</span><b>${esc(x.time)||'—'}</b>${x.food?` · ${esc(x.food)}`:''}</div><button class="x" data-dm="${esc(x.id)}" aria-label="លុប">×</button></li>`}).join(''):'<li style="display:block" class="mut">មិនទាន់កត់អាហារ</li>';
+  if(!mPicked){$('mT').value=cur===ymd(new Date())?hm(new Date()):($('mT').value||'12:00');mSel=mealKind($('mT').value)}
+  $('mK').innerHTML=MEALS.map(m=>`<button type="button" data-mk="${m.k}" class="${mSel===m.k?'on':''}" style="${mSel===m.k?'background:'+m.c:''}">${m.n}</button>`).join('');
 }
 
 function acts(){
@@ -384,8 +399,11 @@ $('cminus').onclick=()=>{const D=day();if(D.coffee&&D.coffee.length)D.coffee.pop
 $('cups').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const D=day(),[g]=D.coffee.splice(+b.dataset.c,1);save();water();stats();week();showUndo(()=>{day().coffee.push(g);day().coffee.sort();save();water();stats();week()})});
 $('goal').onchange=e=>{db.goal=Math.max(1,+e.target.value||8);save();water();stats()};
 $('cup').onchange=e=>{db.cup=Math.max(50,+e.target.value||250);save();water()};
-$('meals').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const D=day(),k=b.dataset.m,v=D.meals[k]||(D.meals[k]={});v.on=!v.on;if(v.on&&!v.time){const m=MEALS.find(x=>x.k===k);v.time=cur===ymd(new Date())?hm(new Date()):m.t}save();meals();stats()});
-$('meals').addEventListener('input',e=>{const t=e.target,k=t.dataset.mf||t.dataset.mt;if(!k)return;const D=day(),v=D.meals[k]||(D.meals[k]={});if(t.dataset.mf){v.food=t.value;if(t.value)v.on=true}else v.time=t.value;save();stats();const b=document.querySelector(`[data-m="${k}"]`);if(b){b.classList.toggle('on',!!v.on);b.textContent=v.on?'✓':''}});
+let mSel='b',mPicked=false;
+$('mK').addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(!b)return;mSel=b.dataset.mk;mPicked=true;meals()});
+$('mT').addEventListener('input',()=>{if(!mPicked||mSel!=='s'){mSel=mealKind($('mT').value||'12:00');mPicked=true;meals()}});
+$('mealF').addEventListener('submit',e=>{e.preventDefault();const t=$('mT').value,f=$('mF').value.trim();if(!t&&!f)return;mlOf(day()).push({id:uid(),k:mSel,time:t,food:f});$('mF').value='';mPicked=false;save();meals();stats()});
+$('meals').addEventListener('click',e=>{const b=e.target.closest('[data-dm]');if(!b)return;const ML=mlOf(day()),i=ML.findIndex(x=>x.id===b.dataset.dm);if(i<0)return;const[g]=ML.splice(i,1);save();meals();stats();showUndo(()=>{mlOf(day()).push(g);save();meals();stats()})});
 $('ft').innerHTML=TYPES.map(t=>`<option value="${t.k}">${t.n}</option>`).join('');
 $('addf').addEventListener('submit',e=>{e.preventDefault();const s=$('fs').value,en=$('fe').value;if(!s||!en)return;day().acts.push({id:uid(),t:$('ft').value,s,e:en,n:$('fn').value.trim()});$('fn').value='';save();render()});
 $('acts').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const k=b.dataset.k,D=day(k),i=D.acts.findIndex(a=>a.id===b.dataset.del);if(i<0)return;const[gone]=D.acts.splice(i,1);save();render();showUndo(()=>{day(k).acts.push(gone);save();render()})});
@@ -516,8 +534,8 @@ function checkRem(){
   const now=Date.now(),today=ymd(new Date()),sleeping=db.run&&db.run.t==='sleep';
   if(sleeping)return;
   if(rem.w){const last=Math.max(db.lw||0,rem.lwn||0,rem.start||(rem.start=now));if(now-last>=rem.w*60000){rem.lwn=now;remSave();notify('ដល់ពេលផឹកទឹកហើយ 💧','ថ្ងៃនេះផឹកបាន '+peek(today).water+'/'+db.goal+' កែវ','water')}}
-  if(rem.m){const nm=new Date().getHours()*60+new Date().getMinutes(),M=peek(today).meals||{};
-    MEALS.filter(m=>m.t).forEach(m=>{const t=mins(m.t),key=today+m.k;if(nm>=t&&nm<t+90&&!(M[m.k]&&M[m.k].on)&&!rem.sent[key]){rem.sent={...Object.fromEntries(Object.entries(rem.sent).filter(([k])=>k.startsWith(today))),[key]:1};remSave();notify('ដល់ពេល'+m.n+'ហើយ 🍚','កុំភ្លេចញ៉ាំអាហារ','meal-'+m.k)}})}
+  if(rem.m){const nm=new Date().getHours()*60+new Date().getMinutes(),ML=mlOf(db.days[today]);
+    MEALS.filter(m=>m.t).forEach(m=>{const t=mins(m.t),key=today+m.k;if(nm>=t&&nm<t+90&&!ML.some(x=>x.k===m.k)&&!rem.sent[key]){rem.sent={...Object.fromEntries(Object.entries(rem.sent).filter(([k])=>k.startsWith(today))),[key]:1};remSave();notify('ដល់ពេល'+m.f+'ហើយ 🍚','កុំភ្លេចញ៉ាំអាហារ','meal-'+m.k)}})}
 }
 setInterval(checkRem,60000);setTimeout(checkRem,3000);
 
