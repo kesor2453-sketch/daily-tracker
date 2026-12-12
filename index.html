@@ -25,6 +25,14 @@ h2{font-size:19px;margin:0 0 10px}
 .wrap{max-width:1000px;margin:0 auto;padding:0 16px}
 .card{background:var(--card);border-radius:20px;padding:18px;border:1px solid var(--line)}
 .mut{color:var(--mut);font-size:14px}
+button{transition:transform .08s,background .15s,box-shadow .15s;font-weight:500}
+button:active{transform:scale(.96)}
+.card{box-shadow:0 1px 2px rgba(20,20,60,.04),0 8px 24px rgba(20,20,60,.06)}
+h2{display:flex;align-items:center;gap:8px}
+h2 .e{font-size:22px;line-height:1}
+.prim{background:var(--main);color:#fff}
+.lic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:18px;flex:none}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -43,12 +51,12 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
 </style>
 <header>
   <div class="wrap">
-    <h1>ថ្ងៃរបស់ខ្ញុំ</h1>
+    <h1>🌤️ ថ្ងៃរបស់ខ្ញុំ</h1>
     <div class="nav">
       <button id="prev" aria-label="ថ្ងៃមុន">‹</button>
       <b id="dlabel"></b>
       <button id="next" aria-label="ថ្ងៃបន្ទាប់">›</button>
-      <button id="today">ថ្ងៃនេះ</button>
+      <button id="today">📅 ថ្ងៃនេះ</button>
       <button id="acctBtn">☁ Sync</button>
     </div>
   </div>
@@ -64,8 +72,11 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:8px;font-size:14px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-inline-end:5px;vertical-align:-1px}
 .timers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.tbtn{min-height:76px;border-radius:16px;color:#fff;text-align:start;padding:10px 14px;display:flex;flex-direction:column;justify-content:center}
-.tbtn small{opacity:.9;font-size:13px}
+.tbtn{min-height:84px;border-radius:18px;color:#fff;text-align:start;padding:10px 10px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;align-items:center;font-size:17px;font-weight:700}
+.tbtn .ti{grid-row:1/3;font-size:24px;line-height:1;background:rgba(255,255,255,.22);width:40px;height:40px;border-radius:14px;display:grid;place-items:center}
+.tbtn small{opacity:.92;font-size:12px;font-weight:400;line-height:1.3}
+.tbtn.on .ti{animation:pulse 1.6s infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
 .tbtn.on{box-shadow:0 0 0 4px var(--card),0 0 0 7px currentColor;outline:0}
 .run{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg);display:none}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
@@ -80,7 +91,7 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
     <div class="legend" id="legend"></div>
   </div>
   <div class="card">
-    <h2>ចុចដើម្បីចាប់ផ្ដើម / បញ្ឈប់</h2>
+    <h2><span class="e">⏱️</span>ចុចដើម្បីចាប់ផ្ដើម / បញ្ឈប់</h2>
     <div class="timers" id="timers"></div>
     <div class="run" id="run"></div>
     <div class="stats" id="stats"></div>
@@ -99,7 +110,7 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
 .tips li::before{content:attr(data-i);position:absolute;left:0;top:7px;font-size:18px}
 </style>
 <section class="card adv">
-  <h2 id="advH">សង្ខេប និងណែនាំ</h2>
+  <h2><span class="e">💡</span><span id="advH">សង្ខេប និងណែនាំ</span></h2>
   <div class="meters" id="meters"></div>
   <ul class="tips" id="tips"></ul>
   <p class="mut" style="margin:8px 0 0">គោលដៅ៖ គេង ៧–៩ ម៉ោង/ថ្ងៃ · ហាត់ប្រាណ ១៥០ នាទី/សប្ដាហ៍ · កាហ្វេ មិនលើស ៤ កែវ/ថ្ងៃ (កាហ្វេអ៊ីន ~៤០០ mg)</p>
@@ -109,10 +120,10 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
 @media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .glasses{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
-.glass{width:40px;height:52px;padding:0;min-height:0;border-radius:4px 4px 12px 12px;background:transparent;border:2px solid var(--water);position:relative;overflow:hidden}
+.glass{width:44px;height:52px;padding:0;min-height:0;border-radius:6px 6px 14px 14px;background:transparent;border:2px solid var(--water);position:relative;overflow:hidden;font-size:18px}
 .glass::after{content:"";position:absolute;inset:auto 0 0 0;height:0;background:var(--water);transition:height .25s}
 .glass.f::after{height:80%}
-.cup{width:40px;height:44px;padding:0;min-height:0;border-radius:4px 4px 14px 14px;background:var(--coffee);color:#fff;font-size:12px}
+.cup{width:auto;height:auto;padding:4px 10px;min-height:40px;border-radius:12px;background:color-mix(in srgb,var(--coffee) 18%,transparent);color:var(--ink);font-size:13px;display:flex;align-items:center;gap:4px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .row>*{flex:1 1 120px}
 .wbig{font-size:30px;font-weight:700;color:var(--water);line-height:1.1}
@@ -130,12 +141,12 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
 </style>
 <section class="grid2">
   <div class="card">
-    <h2>ផឹកទឹក</h2>
+    <h2><span class="e">💧</span>ផឹកទឹក</h2>
     <div class="row" style="justify-content:space-between">
       <div><div class="wbig" id="wnum">0</div><span class="mut" id="wml"></span></div>
       <div class="row" style="flex:0 0 auto">
         <button id="wminus" aria-label="ដកមួយកែវ">− កែវ</button>
-        <button id="wplus" style="background:var(--water);color:#fff">+ កែវ</button>
+        <button id="wplus" style="background:var(--water);color:#fff;min-height:52px;font-size:17px">💧 + ១ កែវ</button>
       </div>
     </div>
     <div class="glasses" id="glasses"></div>
@@ -143,18 +154,18 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
       <label>គោលដៅ (កែវ)<input id="goal" type="number" min="1" max="30" inputmode="numeric"></label>
       <label>ទំហំកែវ (ml)<input id="cup" type="number" min="50" max="1000" step="50" inputmode="numeric"></label>
     </div>
-    <h2 style="margin-top:18px">កាហ្វេ</h2>
+    <h2 style="margin-top:18px"><span class="e">☕</span>កាហ្វេ</h2>
     <div class="row" style="justify-content:space-between">
       <div><div class="wbig" id="cnum" style="color:var(--coffee)">0</div><span class="mut" id="ctimes"></span></div>
       <div class="row" style="flex:0 0 auto">
         <button id="cminus" aria-label="ដកកាហ្វេមួយកែវ">− កែវ</button>
-        <button id="cplus" style="background:var(--coffee);color:#fff">+ កែវ</button>
+        <button id="cplus" style="background:var(--coffee);color:#fff;min-height:52px;font-size:17px">☕ + ១ កែវ</button>
       </div>
     </div>
     <div class="glasses" id="cups"></div>
   </div>
   <div class="card">
-    <h2>អាហារ</h2>
+    <h2><span class="e">🍽️</span>អាហារ</h2>
     <ul class="list" id="meals"></ul>
     <form id="mealF" class="mform">
       <div class="moods" id="mK"></div>
@@ -162,7 +173,7 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
       <div class="row" style="margin-top:8px">
         <input id="mT" type="time" aria-label="ម៉ោងញ៉ាំ" style="flex:0 0 120px">
         <input id="mF" placeholder="ញ៉ាំអ្វី? (ចុចជ្រើសខាងក្រោម)" aria-label="ម្ហូប">
-        <button class="prim" style="flex:0 0 auto">+ បន្ថែម</button>
+        <button class="prim" style="flex:0 0 auto">➕ បន្ថែម</button>
       </div>
     </form>
   </div>
@@ -170,7 +181,7 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
 
 <style>
 .list{list-style:none;margin:0;padding:0}
-.list li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .list li:last-child{border:0}
 .dot{width:12px;height:12px;border-radius:4px}
 .x{min-height:36px;width:36px;padding:0;background:transparent;color:var(--mut);font-size:20px}
@@ -185,13 +196,13 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
 </style>
 <section class="grid2">
   <div class="card">
-    <h2>កំណត់ត្រាថ្ងៃនេះ</h2>
+    <h2><span class="e">📋</span>កំណត់ត្រាថ្ងៃនេះ</h2>
     <p class="mut" style="margin:-6px 0 6px">បង្ហាញដោយស្វ័យប្រវត្តិពីខាងលើ · ចុចលើសកម្មភាពដើម្បីកែម៉ោង</p>
     <ul class="list" id="acts"></ul>
-    <button id="addAct" style="margin-top:12px;width:100%">+ បន្ថែមសកម្មភាពដោយដៃ</button>
+    <button id="addAct" style="margin-top:12px;width:100%">✏️ បន្ថែមសកម្មភាពដោយដៃ</button>
   </div>
   <div class="card">
-    <h2>អារម្មណ៍ និងកំណត់ចំណាំ</h2>
+    <h2><span class="e">😊</span>អារម្មណ៍ និងកំណត់ចំណាំ</h2>
     <div class="moods" id="moods"></div>
     <p class="mut" style="margin:12px 0 0">ថ្ងៃនេះយ៉ាងម៉េចដែរ? (ចុចជ្រើស)</p>
     <div class="chips" id="tags"></div>
@@ -210,7 +221,7 @@ dialog{border:0;border-radius:18px;background:var(--card);color:var(--ink);width
 dialog::backdrop{background:rgba(0,0,0,.5)}
 </style>
 <section class="card" style="margin-top:16px">
-  <h2>រំលឹក (Notification)</h2>
+  <h2><span class="e">🔔</span>រំលឹក (Notification)</h2>
   <div class="row">
     <label class="chk2"><input type="checkbox" id="rOn"> បើកការរំលឹក</label>
     <label>ផឹកទឹករៀងរាល់<select id="rW"><option value="0">មិនរំលឹក</option><option value="60">១ ម៉ោង</option><option value="90">១ ម៉ោងកន្លះ</option><option value="120">២ ម៉ោង</option><option value="180">៣ ម៉ោង</option></select></label>
@@ -220,16 +231,30 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 </section>
 
 <section class="card" style="margin-top:16px">
-  <h2 id="wktitle">៧ ថ្ងៃចុងក្រោយ</h2>
+  <h2 id="wktitle"><span class="e">📊</span>៧ ថ្ងៃចុងក្រោយ</h2>
   <div class="legend" style="justify-content:flex-start"><span><i style="background:var(--sleep)"></i>គេង (ម៉ោង)</span><span><i style="background:var(--work)"></i>ធ្វើការ (ម៉ោង)</span><span><i style="background:var(--water)"></i>ទឹក (កែវ)</span><span><i style="background:var(--coffee)"></i>កាហ្វេ (កែវ)</span></div>
   <div class="week" id="week"></div>
 </section>
 <div class="foot">
-  <button id="exp">ចម្លងទិន្នន័យ (Backup)</button>
-  <button id="imp">ស្ដារទិន្នន័យ</button>
+  <button id="exp">📤 ចម្លងទិន្នន័យ (Backup)</button>
+  <button id="imp">📥 ស្ដារទិន្នន័យ</button>
   <span class="mut" style="align-self:center">ទិន្នន័យរក្សាទុកក្នុងឧបករណ៍នេះ</span>
 </div>
 </main>
+
+<style>
+.qbar{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--card);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;box-shadow:0 -6px 20px rgba(20,20,60,.08)}
+.qbar button{background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:4px 2px;min-height:54px;color:var(--ink)}
+.qbar button span{font-size:24px;line-height:1}
+.qbar button.on{background:color-mix(in srgb,var(--main) 14%,transparent)}
+</style>
+<nav class="qbar" id="qbar">
+  <button data-q="water"><span>💧</span>ទឹក +១</button>
+  <button data-q="coffee"><span>☕</span>កាហ្វេ +១</button>
+  <button data-q="meal"><span>🍽️</span>អាហារ</button>
+  <button data-q="sleep"><span>😴</span>គេង</button>
+  <button data-q="work"><span>🩺</span>ធ្វើការ</button>
+</nav>
 
 <dialog id="actD">
   <h2 id="aH">កំណត់ម៉ោង</h2>
@@ -238,19 +263,19 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <label id="aEw">ម៉ោងបញ្ចប់<input id="aE" type="datetime-local"></label>
   <label id="aNw">កំណត់ចំណាំ<input id="aN"></label>
   <p class="mut" id="aMsg"></p>
-  <div class="row"><button id="aOk" class="prim">រក្សាទុក</button><button id="aDel" style="color:var(--work)">លុប</button><button id="aC">បិទ</button></div>
+  <div class="row"><button id="aOk" class="prim">✅ រក្សាទុក</button><button id="aDel" style="color:var(--work)">លុប</button><button id="aC">បិទ</button></div>
 </dialog>
 
 <dialog id="shift">
-  <h2>ចូលវេនធ្វើការ</h2>
+  <h2><span class="e">🩺</span>ចូលវេនធ្វើការ</h2>
   <label>ថ្ងៃចូល<input id="shD" type="date"></label>
   <p class="mut" style="margin:10px 0 4px">ម៉ោងចូល</p>
-  <div class="moods" id="shH"><button data-h="7">៧ ព្រឹក</button><button data-h="19">៧ ល្ងាច</button></div>
+  <div class="moods" id="shH"><button data-h="7">🌅 ៧ ព្រឹក</button><button data-h="19">🌙 ៧ ល្ងាច</button></div>
   <p class="mut" style="margin:10px 0 4px">រយៈពេល</p>
-  <div class="moods" id="shL" style="flex-wrap:wrap"><button data-l="0">កំពុងធ្វើ</button><button data-l="12">12h</button><button data-l="24">24h</button><button data-l="36">36h</button><button data-l="48">48h</button></div>
+  <div class="moods" id="shL" style="flex-wrap:wrap"><button data-l="0">⏳ កំពុងធ្វើ</button><button data-l="12">12h</button><button data-l="24">24h</button><button data-l="36">36h</button><button data-l="48">48h</button></div>
   <p class="mut" id="shInfo"></p>
   <input id="shN" placeholder="កំណត់ចំណាំ (ឧ. វេន OPD)">
-  <div class="row" style="margin-top:12px"><button id="shOk" class="prim">រក្សាទុក</button><button id="shC">បិទ</button></div>
+  <div class="row" style="margin-top:12px"><button id="shOk" class="prim">✅ រក្សាទុក</button><button id="shC">បិទ</button></div>
 </dialog>
 
 <dialog id="acct">
@@ -296,13 +321,13 @@ const FIREBASE_CONFIG={
   appId:"1:792526995214:web:6d236a8508dc1c77a2215f"
 };
 const K='dailyTracker.v1';
-const TYPES=[{k:'sleep',n:'គេង',c:'var(--sleep)'},{k:'work',n:'ធ្វើការ',c:'var(--work)'},{k:'ex',n:'ហាត់ប្រាណ',c:'var(--ex)'},{k:'rest',n:'សម្រាក/ផ្សេងៗ',c:'var(--rest)'}];
-const MEALS=[{k:'b',n:'ព្រឹក',f:'អាហារពេលព្រឹក',t:'07:00',c:'#f2a900'},{k:'l',n:'ថ្ងៃត្រង់',f:'អាហារថ្ងៃត្រង់',t:'12:00',c:'#ff6b4a'},{k:'d',n:'ល្ងាច',f:'អាហារពេលល្ងាច',t:'18:30',c:'#5b5fd6'},{k:'s',n:'សម្រន់',f:'អាហារសម្រន់',t:'',c:'#20a4c8'}];
+const TYPES=[{k:'sleep',n:'គេង',c:'var(--sleep)',i:'😴'},{k:'work',n:'ធ្វើការ',c:'var(--work)',i:'🩺'},{k:'ex',n:'ហាត់ប្រាណ',c:'var(--ex)',i:'🏃'},{k:'rest',n:'សម្រាក',c:'var(--rest)',i:'🧘'}];
+const MEALS=[{k:'b',n:'ព្រឹក',f:'អាហារពេលព្រឹក',t:'07:00',c:'#f2a900',i:'🌅'},{k:'l',n:'ថ្ងៃត្រង់',f:'អាហារថ្ងៃត្រង់',t:'12:00',c:'#ff6b4a',i:'☀️'},{k:'d',n:'ល្ងាច',f:'អាហារពេលល្ងាច',t:'18:30',c:'#5b5fd6',i:'🌙'},{k:'s',n:'សម្រន់',f:'អាហារសម្រន់',t:'',c:'#20a4c8',i:'🍪'}];
 const mealKind=t=>{const m=mins(t);return m>=240&&m<630?'b':m>=630&&m<870?'l':m>=990&&m<1350?'d':'s'};
 const mlOf=D=>{if(!D)return[];if(!D.ml){D.ml=[];Object.entries(D.meals||{}).forEach(([k,v])=>{if(v&&v.on)D.ml.push({id:k+Math.random().toString(36).slice(2,6),k,time:v.time||'',food:v.food||''})})}return D.ml};
 const MOODS=[['😞','អាក្រក់'],['😕','មិនសូវល្អ'],['😐','ធម្មតា'],['🙂','ល្អ'],['😄','ល្អណាស់']];
-const TAGS=['សប្បាយចិត្ត','មានថាមពល','ស្ងប់ស្ងាត់','រវល់ខ្លាំង','អស់កម្លាំង','ស្ត្រេស','គេងមិនគ្រប់','ឈឺក្បាល','ឈឺពោះ','ផ្ដាសាយ','ធុញទ្រាន់','ញ៉ាំច្រើនពេក','ហាត់ប្រាណបានល្អ','ជួបគ្រួសារ/មិត្ត'];
-const FOODS={b:['បបរ','គុយទាវ','នំបញ្ចុក','បាយសាច់ជ្រូក','បាយមាន់','នំប៉័ង','ពងមាន់','មីសួប'],l:['បាយ+សម្ល','បាយឆា','មីឆា','សម្លកកូរ','សម្លម្ជូរ','ត្រីអាំង','សាច់អាំង','ឆាបន្លែ','បាយសាច់ជ្រូក'],d:['បាយ+សម្ល','សម្លម្ជូរ','ស្ងោរជ្រក់','ត្រីចៀន','ឆាបន្លែ','ប្រហុកខ្ទិះ','សាច់គោឡុកឡាក់','បបរ'],s:['ផ្លែឈើ','នំ','ទឹកដោះគោ','ទឹកផ្លែឈើ','សណ្ដែក','ការ៉េម','ទឹកក្រូចឆ្មា','នំស្រួយ']};
+const TAGS=['😊 សប្បាយចិត្ត','⚡ មានថាមពល','😌 ស្ងប់ស្ងាត់','🏃‍♂️ រវល់ខ្លាំង','🥱 អស់កម្លាំង','😣 ស្ត្រេស','😪 គេងមិនគ្រប់','🤕 ឈឺក្បាល','🤢 ឈឺពោះ','🤧 ផ្ដាសាយ','😑 ធុញទ្រាន់','🍔 ញ៉ាំច្រើនពេក','💪 ហាត់ប្រាណបានល្អ','👨‍👩‍👧 ជួបគ្រួសារ/មិត្ត'];
+const FOODS={b:['🥣 បបរ','🍜 គុយទាវ','🍝 នំបញ្ចុក','🍚 បាយសាច់ជ្រូក','🍗 បាយមាន់','🥖 នំប៉័ង','🍳 ពងមាន់','🍜 មីសួប'],l:['🍚 បាយ+សម្ល','🍛 បាយឆា','🍝 មីឆា','🍲 សម្លកកូរ','🍲 សម្លម្ជូរ','🐟 ត្រីអាំង','🍖 សាច់អាំង','🥬 ឆាបន្លែ','🍚 បាយសាច់ជ្រូក'],d:['🍚 បាយ+សម្ល','🍲 សម្លម្ជូរ','🥗 ស្ងោរជ្រក់','🐟 ត្រីចៀន','🥬 ឆាបន្លែ','🥘 ប្រហុកខ្ទិះ','🥩 ឡុកឡាក់','🥣 បបរ'],s:['🍌 ផ្លែឈើ','🍰 នំ','🥛 ទឹកដោះគោ','🧃 ទឹកផ្លែឈើ','🥜 សណ្ដែក','🍦 ការ៉េម','🍋 ទឹកក្រូចឆ្មា','🍘 នំស្រួយ']};
 const KM_D=['អាទិត្យ','ចន្ទ','អង្គារ','ពុធ','ព្រហស្បតិ៍','សុក្រ','សៅរ៍'];
 const KM_M=['មករា','កុម្ភៈ','មីនា','មេសា','ឧសភា','មិថុនា','កក្កដា','សីហា','កញ្ញា','តុលា','វិច្ឆិកា','ធ្នូ'];
 const $=id=>document.getElementById(id);
@@ -335,7 +360,7 @@ function label(){const d=parse(cur);$('dlabel').textContent=KM_D[d.getDay()]+' '
 function ring(){
   const D=day(),cx=150,cy=150,r=118,w=26,svg=$('ring');
   const pt=(m,rr)=>{const a=(m/1440)*2*Math.PI-Math.PI/2;return[cx+rr*Math.cos(a),cy+rr*Math.sin(a)]};
-  const arc=(s,e,col)=>{if(e<=s)e+=1440;const L=e-s>720?1:0,[x1,y1]=pt(s,r),[x2,y2]=pt(Math.min(e,s+1439.9),r);return`<path d="M${x1} ${y1}A${r} ${r} 0 ${L} 1 ${x2} ${y2}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="butt"/>`};
+  const arc=(s,e,col)=>{if(e<=s)e+=1440;if(e-s<2)return'';const L=e-s>720?1:0,[x1,y1]=pt(s,r),[x2,y2]=pt(Math.min(e,s+1439.9),r);return`<path d="M${x1} ${y1}A${r} ${r} 0 ${L} 1 ${x2} ${y2}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="butt"/>`};
   let h=`<circle cx="${cx}" cy="${cy}" r="${r}" stroke="var(--line)" stroke-width="${w}" fill="none"/>`;
   for(let i=0;i<24;i++){const[a,b]=pt(i*60,r+w/2+2),[c,d2]=pt(i*60,r+w/2+(i%6?6:10));h+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d2}" stroke="var(--mut)" stroke-width="${i%6?1:2}"/>`}
   [0,6,12,18].forEach(i=>{const[x,y]=pt(i*60,r-w/2-14);h+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="13" fill="var(--mut)">${i}h</text>`});
@@ -349,7 +374,7 @@ function ring(){
 }
 
 function timers(){
-  $('timers').innerHTML=TYPES.map(t=>`<button class="tbtn${db.run&&db.run.t===t.k?' on':''}" data-t="${t.k}" style="background:${t.c};color:#fff">${t.n}<small>${db.run&&db.run.t===t.k?'កំពុងរាប់ · ចុចដើម្បីបញ្ឈប់':'ចុចដើម្បីចាប់ផ្ដើម'}</small></button>`).join('');
+  $('timers').innerHTML=TYPES.map(t=>`<button class="tbtn${db.run&&db.run.t===t.k?' on':''}" data-t="${t.k}" style="background:${t.c};color:#fff"><span class="ti">${t.i}</span>${t.n}<small>${db.run&&db.run.t===t.k?'⏸ ចុចបញ្ឈប់':'▶ ចាប់ផ្ដើម'}</small></button>`).join('');
   tick();
 }
 function tick(){
@@ -357,7 +382,7 @@ function tick(){
   if(!db.run){el.style.display='none';return}
   const t=TYPES.find(x=>x.k===db.run.t),m=Math.max(0,Math.floor((Date.now()-db.run.at)/60000));
   el.style.display='block';
-  const sd=new Date(db.run.at);el.innerHTML=`<div class="runrow"><span style="flex:1"><b style="color:${t.c}">● ${t.n}</b> ចាប់ពី ${hm(sd)}${ymd(sd)!==ymd(new Date())?' ('+dm(ymd(sd))+')':''} · ${fmtH(m)}</span><button data-runedit>កែម៉ោងចាប់ផ្ដើម</button><button data-runstop class="prim">បញ្ឈប់</button></div>`;
+  const sd=new Date(db.run.at);el.innerHTML=`<div class="runrow"><span style="flex:1"><b style="color:${t.c}">● ${t.n}</b> ចាប់ពី ${hm(sd)}${ymd(sd)!==ymd(new Date())?' ('+dm(ymd(sd))+')':''} · ${fmtH(m)}</span><button data-runedit>✏️ កែម៉ោង</button><button data-runstop class="prim">⏹ បញ្ឈប់</button></div>`;
 }
 const endFor=(r,now)=>r.t==='work'?Math.max(snap(now),r.at):now;
 function addAct(t,s,e,n,id){const S=new Date(s),E=new Date(e),a={id:id||uid(),t,s:hm(S),e:hm(E),n:n||''};if(ymd(E)!==ymd(S))a.ed=ymd(E);day(ymd(S)).acts.push(a)}
@@ -375,8 +400,8 @@ function toggle(k){
 function stats(){
   const D=day(),tot=k=>totIn(cur,k);
   const ML=mlOf(D),meals=['b','l','d'].filter(k=>ML.some(x=>x.k===k)).length;
-  $('stats').innerHTML=`<div><span class="mut">ហាត់ប្រាណ</span><b>${fmtH(tot('ex'))}</b></div><div><span class="mut">កាហ្វេ</span><b>${(D.coffee||[]).length}</b></div><div><span class="mut">ទឹក</span><b>${D.water}/${db.goal}</b></div><div><span class="mut">អាហារ</span><b>${meals}/3</b></div>`;
-  $('legend').innerHTML=TYPES.map(t=>`<span><i style="background:${t.c}"></i>${t.n}</span>`).join('');
+  $('stats').innerHTML=[['🏃','ហាត់ប្រាណ',fmtH(tot('ex'))],['☕','កាហ្វេ',(D.coffee||[]).length],['💧','ទឹក',D.water+'/'+db.goal],['🍚','អាហារ',meals+'/3']].map(([i,n,v])=>`<div><span class="mut">${i} ${n}</span><b>${v}</b></div>`).join('');
+  $('legend').innerHTML=TYPES.map(t=>`<span><i style="background:${t.c}"></i>${t.i} ${t.n}</span>`).join('');
 }
 
 function water(){
@@ -389,26 +414,26 @@ function water(){
   const C=D.coffee||[];
   $('cnum').textContent=C.length+' កែវ';
   $('ctimes').textContent=C.length?'ម៉ោង '+C.join(', '):'មិនទាន់ផឹក';
-  $('cups').innerHTML=C.map((t,i)=>`<button class="cup" data-c="${i}" aria-label="លុបកាហ្វេម៉ោង ${esc(t)}">${esc(t)}</button>`).join('');
+  $('cups').innerHTML=C.map((t,i)=>`<button class="cup" data-c="${i}" aria-label="លុបកាហ្វេម៉ោង ${esc(t)}">☕ ${esc(t)} <span style="opacity:.5">×</span></button>`).join('');
 }
 
 function meals(){
   const ML=mlOf(day()).slice().sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
-  $('meals').innerHTML=ML.length?ML.map(x=>{const m=MEALS.find(y=>y.k===x.k)||MEALS[3];return`<li><span class="dot" style="background:${m.c}"></span><div><span class="mtag" style="background:${m.c}">${m.n}</span><b>${esc(x.time)||'—'}</b>${x.food?` · ${esc(x.food)}`:''}</div><button class="x" data-dm="${esc(x.id)}" aria-label="លុប">×</button></li>`}).join(''):'<li style="display:block" class="mut">មិនទាន់កត់អាហារ</li>';
+  $('meals').innerHTML=ML.length?ML.map(x=>{const m=MEALS.find(y=>y.k===x.k)||MEALS[3];return`<li><span class="lic" style="background:color-mix(in srgb,${m.c} 18%,transparent)">${m.i}</span><div><span class="mtag" style="background:${m.c}">${m.i} ${m.n}</span><b>${esc(x.time)||'—'}</b>${x.food?` · ${esc(x.food)}`:''}</div><button class="x" data-dm="${esc(x.id)}" aria-label="លុប">×</button></li>`}).join(''):'<li style="display:block" class="mut">មិនទាន់កត់អាហារ</li>';
   if(!mPicked){$('mT').value=cur===ymd(new Date())?hm(new Date()):($('mT').value||'12:00');mSel=mealKind($('mT').value)}
   const used={};Object.values(db.days).forEach(X=>(X.ml||[]).forEach(x=>{if(x.k===mSel&&x.food)x.food.split(', ').forEach(f=>used[f]=(used[f]||0)+1)}));
   const recent=Object.keys(used).sort((a,b)=>used[b]-used[a]).slice(0,6),cur2=$('mF').value.split(', ').filter(Boolean);
   $('foods').innerHTML=[...new Set([...recent,...FOODS[mSel]])].slice(0,14).map(f=>`<button type="button" data-food="${esc(f)}" class="${cur2.includes(f)?'on':''}">${esc(f)}</button>`).join('');
-  $('mK').innerHTML=MEALS.map(m=>`<button type="button" data-mk="${m.k}" class="${mSel===m.k?'on':''}" style="${mSel===m.k?'background:'+m.c:''}">${m.n}</button>`).join('');
+  $('mK').innerHTML=MEALS.map(m=>`<button type="button" data-mk="${m.k}" class="${mSel===m.k?'on':''}" style="${mSel===m.k?'background:'+m.c:''}">${m.i} ${m.n}</button>`).join('');
 }
 
 function acts(){
   const L=around(cur),D=peek(cur),d0=base(cur),items=[];
-  L.forEach(({a,k,s,e})=>{const t=TYPES.find(x=>x.k===a.t)||TYPES[3],ek=ymd(new Date(e*60000));items.push({m:Math.max(s-d0,-1),h:`<li class="ed" data-ea="${esc(a.id)}" data-k="${esc(k)}"><span class="dot" style="background:${t.c}"></span><div><b>${t.n}</b> · ${esc(a.s)}${k!==cur?' ('+dm(k)+')':''} – ${esc(a.e)}${ek!==cur?' ('+dm(ek)+')':''} <span class="mut">(${fmtH(e-s)})</span>${a.n?`<div class="mut">${esc(a.n)}</div>`:''}</div><button class="x" data-del="${esc(a.id)}" data-k="${esc(k)}" aria-label="លុប">×</button></li>`})});
-  if(db.run){const t=TYPES.find(x=>x.k===db.run.t),sd=new Date(db.run.at);if(base(ymd(sd))<=d0||ymd(sd)===cur)items.push({m:Math.max(sd.getTime()/60000-d0,-1),h:`<li><span class="dot" style="background:${t.c}"></span><div><b>${t.n}</b> · ${hm(sd)}${ymd(sd)!==cur?' ('+dm(ymd(sd))+')':''} – <i>កំពុងរាប់</i></div><span></span></li>`})}
-  mlOf(D).forEach(x=>{const m=MEALS.find(y=>y.k===x.k)||MEALS[3];items.push({m:x.time?mins(x.time):1500,h:`<li><span class="dot" style="background:${m.c}"></span><div><b>${m.f}</b> · ${esc(x.time)||'—'}${x.food?` <span class="mut">· ${esc(x.food)}</span>`:''}</div><span></span></li>`})});
-  (D.coffee||[]).forEach(t=>items.push({m:t.includes(':')?mins(t):1500,h:`<li><span class="dot" style="background:var(--coffee)"></span><div><b>កាហ្វេ</b> · ${esc(t)}</div><span></span></li>`}));
-  (D.wts||[]).forEach(t=>items.push({m:mins(t),h:`<li><span class="dot" style="background:var(--water)"></span><div><b>ផឹកទឹក</b> · ${esc(t)} <span class="mut">(${db.cup} ml)</span></div><span></span></li>`}));
+  L.forEach(({a,k,s,e})=>{const t=TYPES.find(x=>x.k===a.t)||TYPES[3],ek=ymd(new Date(e*60000));items.push({m:Math.max(s-d0,-1),h:`<li class="ed" data-ea="${esc(a.id)}" data-k="${esc(k)}"><span class="lic" style="background:color-mix(in srgb,${t.c} 18%,transparent)">${t.i}</span><div><b>${t.n}</b> · ${esc(a.s)}${k!==cur?' ('+dm(k)+')':''} – ${esc(a.e)}${ek!==cur?' ('+dm(ek)+')':''} <span class="mut">(${fmtH(e-s)})</span>${a.n?`<div class="mut">${esc(a.n)}</div>`:''}</div><button class="x" data-del="${esc(a.id)}" data-k="${esc(k)}" aria-label="លុប">×</button></li>`})});
+  if(db.run){const t=TYPES.find(x=>x.k===db.run.t),sd=new Date(db.run.at);if(base(ymd(sd))<=d0||ymd(sd)===cur)items.push({m:Math.max(sd.getTime()/60000-d0,-1),h:`<li><span class="lic" style="background:color-mix(in srgb,${t.c} 18%,transparent)">${t.i}</span><div><b>${t.n}</b> · ${hm(sd)}${ymd(sd)!==cur?' ('+dm(ymd(sd))+')':''} – <i>កំពុងរាប់</i></div><span></span></li>`})}
+  mlOf(D).forEach(x=>{const m=MEALS.find(y=>y.k===x.k)||MEALS[3];items.push({m:x.time?mins(x.time):1500,h:`<li><span class="lic" style="background:color-mix(in srgb,${m.c} 18%,transparent)">${m.i}</span><div><b>${m.f}</b> · ${esc(x.time)||'—'}${x.food?` <span class="mut">· ${esc(x.food)}</span>`:''}</div><span></span></li>`})});
+  (D.coffee||[]).forEach(t=>items.push({m:t.includes(':')?mins(t):1500,h:`<li><span class="lic" style="background:color-mix(in srgb,var(--coffee) 18%,transparent)">☕</span><div><b>កាហ្វេ</b> · ${esc(t)}</div><span></span></li>`}));
+  (D.wts||[]).forEach(t=>items.push({m:mins(t),h:`<li><span class="lic" style="background:color-mix(in srgb,var(--water) 18%,transparent)">💧</span><div><b>ផឹកទឹក</b> · ${esc(t)} <span class="mut">(${db.cup} ml)</span></div><span></span></li>`}));
   items.sort((a,b)=>a.m-b.m);
   $('acts').innerHTML=items.length?items.map(x=>x.h).join(''):'<li style="display:block" class="mut">មិនទាន់មានកំណត់ត្រា — ចុចប៊ូតុងខាងលើ</li>';
 }
@@ -465,7 +490,7 @@ function advice(){
   $('advH').textContent=today?'សង្ខេប និងណែនាំថ្ងៃនេះ':'សង្ខេប ថ្ងៃ '+dm(cur);
   $('tips').innerHTML=T.map(([i,t])=>`<li data-i="${i}">${esc(t)}</li>`).join('');
 }
-function render(){label();ring();timers();stats();water();meals();acts();mood();week();advice()}
+function render(){qbar();label();ring();timers();stats();water();meals();acts();mood();week();advice()}
 
 $('timers').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)toggle(b.dataset.t)});
 $('prev').onclick=()=>{const d=parse(cur);d.setDate(d.getDate()-1);cur=ymd(d);render()};
@@ -595,6 +620,13 @@ $('acts').addEventListener('click',e=>{if(e.target.closest('[data-del]'))return;
 $('run').addEventListener('click',e=>{if(e.target.closest('[data-runedit]'))openAct('run');else if(e.target.closest('[data-runstop]'))openAct('stop')});
 $('foods').addEventListener('click',e=>{const b=e.target.closest('[data-food]');if(!b)return;const f=b.dataset.food;let L=$('mF').value.split(', ').filter(Boolean);L=L.includes(f)?L.filter(x=>x!==f):[...L,f];$('mF').value=L.join(', ');mPicked=true;meals()});
 $('tags').addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(!b)return;const D=day(),T=D.tags||(D.tags=[]),t=b.dataset.tag,i=T.indexOf(t);i<0?T.push(t):T.splice(i,1);save();mood()});
+
+$('qbar').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const q=b.dataset.q;
+  if(q==='water')$('wplus').click();else if(q==='coffee')$('cplus').click();
+  else if(q==='meal'){$('mealF').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('mF').focus(),400)}
+  else toggle(q);
+  b.animate&&b.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:250})});
+function qbar(){document.querySelectorAll('#qbar [data-q]').forEach(b=>{const q=b.dataset.q;b.classList.toggle('on',!!(db.run&&db.run.t===q));if(q==='sleep'||q==='work'){const t=TYPES.find(x=>x.k===q);b.lastChild.textContent=db.run&&db.run.t===q?'បញ្ឈប់':t.n}})}
 
 let shH=7,shL=0;
 function shUpd(){
