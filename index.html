@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>តាមដានសកម្មភាពប្រចាំថ្ងៃ</title>
+<meta name="claude:search" content="A personal daily activity tracker in Khmer for logging sleep, work, exercise, meals, water and coffee intake and mood. A 24-hour ring shows how the day was spent, with one-tap timers, a water glass counter, meal checklist and a seven-day summary chart. Similar to a habit tracker or daily journal app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f7fb,#0f1024);--card:light-dark(#fff,#191a36);--ink:light-dark(#16173a,#ecebff);--mut:light-dark(#62648a,#a3a5cf);--line:light-dark(#e3e3f0,#2b2d55);--main:light-dark(#2b2d7c,#8e91ff);--sleep:#5b5fd6;--work:#ff6b4a;--ex:#f2a900;--rest:#20a4c8;--water:#1e8fff;--coffee:#8a5a3b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Kantumruy Pro",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 14px;background:var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+input,select,textarea{font-size:16px;border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;padding:6px 10px;width:100%}
+h2{font-size:19px;margin:0 0 10px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border-radius:20px;padding:18px;border:1px solid var(--line)}
+.mut{color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--main);color:#fff;padding:18px 0 90px}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
+header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
+.nav{display:flex;gap:6px;align-items:center}
+.nav button{background:rgba(255,255,255,.16);color:#fff}
+.nav b{min-width:150px;text-align:center;font-weight:500}
+</style>
+<header>
+  <div class="wrap">
+    <h1>ថ្ងៃរបស់ខ្ញុំ</h1>
+    <div class="nav">
+      <button id="prev" aria-label="ថ្ងៃមុន">‹</button>
+      <b id="dlabel"></b>
+      <button id="next" aria-label="ថ្ងៃបន្ទាប់">›</button>
+      <button id="today">ថ្ងៃនេះ</button>
+      <button id="acctBtn">☁ Sync</button>
+    </div>
+  </div>
+</header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-top:-72px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.ringbox{display:grid;place-items:center;position:relative}
+#ring{width:100%;max-width:360px;aspect-ratio:1}
+.center{position:absolute;text-align:center;pointer-events:none}
+.center b{display:block;font-size:34px;line-height:1.1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:8px;font-size:14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-inline-end:5px;vertical-align:-1px}
+.timers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tbtn{min-height:76px;border-radius:16px;color:#fff;text-align:start;padding:10px 14px;display:flex;flex-direction:column;justify-content:center}
+.tbtn small{opacity:.9;font-size:13px}
+.tbtn.on{box-shadow:0 0 0 4px var(--card),0 0 0 7px currentColor;outline:0}
+.run{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg);display:none}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.stats div{background:var(--bg);border-radius:12px;padding:8px 10px}
+.stats b{display:block;font-size:22px;line-height:1.2}
+</style>
+<main class="wrap">
+<section class="hero">
+  <div class="card ringbox">
+    <svg id="ring" viewBox="0 0 300 300" role="img" aria-label="រង្វង់ ២៤ ម៉ោង"></svg>
+    <div class="center"><span class="mut">គេង</span><b id="csleep">0h</b><span class="mut" id="cwork"></span></div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div class="card">
+    <h2>ចុចដើម្បីចាប់ផ្ដើម / បញ្ឈប់</h2>
+    <div class="timers" id="timers"></div>
+    <div class="run" id="run"></div>
+    <div class="stats" id="stats"></div>
+  </div>
+</section>
+
+<style>
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.glasses{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.glass{width:40px;height:52px;padding:0;min-height:0;border-radius:4px 4px 12px 12px;background:transparent;border:2px solid var(--water);position:relative;overflow:hidden}
+.glass::after{content:"";position:absolute;inset:auto 0 0 0;height:0;background:var(--water);transition:height .25s}
+.glass.f::after{height:80%}
+.cup{width:40px;height:44px;padding:0;min-height:0;border-radius:4px 4px 14px 14px;background:var(--coffee);color:#fff;font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 120px}
+.wbig{font-size:30px;font-weight:700;color:var(--water);line-height:1.1}
+.meal{display:grid;grid-template-columns:44px minmax(0,1fr) 92px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.meal:last-child{border:0}
+.chk{width:44px;height:44px;padding:0;border-radius:50%;border:2px solid var(--work);background:transparent;font-size:20px;color:#fff}
+.chk.on{background:var(--work)}
+.meal label{font-weight:500;display:block;font-size:14px}
+.moods{display:flex;gap:6px}
+.moods button{flex:1;font-size:15px;padding:0 4px}
+.moods button.on{background:var(--main);color:#fff}
+</style>
+<section class="grid2">
+  <div class="card">
+    <h2>ផឹកទឹក</h2>
+    <div class="row" style="justify-content:space-between">
+      <div><div class="wbig" id="wnum">0</div><span class="mut" id="wml"></span></div>
+      <div class="row" style="flex:0 0 auto">
+        <button id="wminus" aria-label="ដកមួយកែវ">− កែវ</button>
+        <button id="wplus" style="background:var(--water);color:#fff">+ កែវ</button>
+      </div>
+    </div>
+    <div class="glasses" id="glasses"></div>
+    <div class="row mut">
+      <label>គោលដៅ (កែវ)<input id="goal" type="number" min="1" max="30" inputmode="numeric"></label>
+      <label>ទំហំកែវ (ml)<input id="cup" type="number" min="50" max="1000" step="50" inputmode="numeric"></label>
+    </div>
+    <h2 style="margin-top:18px">កាហ្វេ</h2>
+    <div class="row" style="justify-content:space-between">
+      <div><div class="wbig" id="cnum" style="color:var(--coffee)">0</div><span class="mut" id="ctimes"></span></div>
+      <div class="row" style="flex:0 0 auto">
+        <button id="cminus" aria-label="ដកកាហ្វេមួយកែវ">− កែវ</button>
+        <button id="cplus" style="background:var(--coffee);color:#fff">+ កែវ</button>
+      </div>
+    </div>
+    <div class="glasses" id="cups"></div>
+  </div>
+  <div class="card">
+    <h2>អាហារ</h2>
+    <div id="meals"></div>
+  </div>
+</section>
+
+<style>
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border:0}
+.dot{width:12px;height:12px;border-radius:4px}
+.x{min-height:36px;width:36px;padding:0;background:transparent;color:var(--mut);font-size:20px}
+form.add{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:8px;margin-top:12px}
+@media(max-width:600px){form.add{grid-template-columns:repeat(2,minmax(0,1fr))}form.add .n{grid-column:1/-1}}
+.prim{background:var(--main);color:#fff}
+</style>
+<section class="grid2">
+  <div class="card">
+    <h2>កំណត់ត្រាសកម្មភាព</h2>
+    <ul class="list" id="acts"></ul>
+    <form class="add" id="addf">
+      <select id="ft" aria-label="ប្រភេទ"></select>
+      <input id="fs" type="time" aria-label="ចាប់ផ្ដើម" required>
+      <input id="fe" type="time" aria-label="បញ្ចប់" required>
+      <input id="fn" class="n" placeholder="កំណត់ចំណាំ" aria-label="កំណត់ចំណាំ">
+      <button class="prim">បន្ថែម</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>អារម្មណ៍ និងកំណត់ចំណាំ</h2>
+    <div class="moods" id="moods"></div>
+    <textarea id="note" rows="4" style="margin-top:12px" placeholder="ថ្ងៃនេះយ៉ាងម៉េចដែរ?"></textarea>
+  </div>
+</section>
+
+<style>
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:170px;margin-top:8px}
+.col{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;font-size:12px;color:var(--mut)}
+.bars{display:flex;gap:3px;align-items:flex-end;height:120px;width:100%;justify-content:center}
+.bars span{width:22%;max-width:18px;border-radius:5px 5px 0 0;min-height:2px}
+.col.cur{color:var(--ink);font-weight:700}
+.foot{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 40px}
+dialog{border:0;border-radius:18px;background:var(--card);color:var(--ink);width:min(560px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+</style>
+<section class="card" style="margin-top:16px">
+  <h2 id="wktitle">៧ ថ្ងៃចុងក្រោយ</h2>
+  <div class="legend" style="justify-content:flex-start"><span><i style="background:var(--sleep)"></i>គេង (ម៉ោង)</span><span><i style="background:var(--work)"></i>ធ្វើការ (ម៉ោង)</span><span><i style="background:var(--water)"></i>ទឹក (កែវ)</span><span><i style="background:var(--coffee)"></i>កាហ្វេ (កែវ)</span></div>
+  <div class="week" id="week"></div>
+</section>
+<div class="foot">
+  <button id="exp">ចម្លងទិន្នន័យ (Backup)</button>
+  <button id="imp">ស្ដារទិន្នន័យ</button>
+  <span class="mut" style="align-self:center">ទិន្នន័យរក្សាទុកក្នុងឧបករណ៍នេះ</span>
+</div>
+</main>
+
+<dialog id="acct">
+  <h2>Sync ជាមួយ Firebase</h2>
+  <div id="cfgBox">
+    <p class="mut">ជំហានទី ១៖ បិទភ្ជាប់ firebaseConfig ពី Firebase Console (Project settings → Your apps → Web app)។</p>
+    <textarea id="cfgX" rows="6" placeholder="const firebaseConfig = { apiKey: ..., authDomain: ..., projectId: ... }"></textarea>
+    <div class="row" style="margin-top:8px"><button id="cfgSave" class="prim">រក្សាទុក config</button></div>
+  </div>
+  <div id="loginBox" style="display:none">
+    <p class="mut">ចូលដោយ email និង password ដូចគ្នាលើ iPhone និង iPad។</p>
+    <label>Email<input id="em" type="email" autocomplete="username"></label>
+    <label>Password (យ៉ាងតិច ៦ តួ)<input id="pw" type="password" autocomplete="current-password"></label>
+    <div class="row" style="margin-top:10px"><button id="signIn" class="prim">ចូល</button><button id="signUp">បង្កើតគណនី</button></div>
+  </div>
+  <div id="outBox" style="display:none">
+    <p>បានចូលជា <b id="who"></b></p>
+    <div class="row"><button id="syncNow" class="prim">Sync ឥឡូវ</button><button id="signOut">ចាកចេញ</button></div>
+  </div>
+  <p class="mut" id="acctMsg"></p>
+  <div class="row"><button id="acctClose">បិទ</button><button id="cfgReset" style="background:transparent;color:var(--mut)">ប្ដូរ config</button></div>
+</dialog>
+
+<dialog id="dlg">
+  <h2 id="dlgt"></h2>
+  <textarea id="dlgx" rows="8"></textarea>
+  <p class="mut" id="dlgm"></p>
+  <div class="row"><button id="dlgok" class="prim">យល់ព្រម</button><button id="dlgc">បិទ</button></div>
+</dialog>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+{
+// ដាក់ firebaseConfig នៅទីនេះ (ឬបិទភ្ជាប់ក្នុងប៊ូតុង ☁ Sync)
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyDToEvbUfo17tRaLBjfkcVYRZ2Bdiif5LY",
+  authDomain:"daily-activity-tracking-521da.firebaseapp.com",
+  projectId:"daily-activity-tracking-521da",
+  storageBucket:"daily-activity-tracking-521da.firebasestorage.app",
+  messagingSenderId:"792526995214",
+  appId:"1:792526995214:web:6d236a8508dc1c77a2215f"
+};
+const K='dailyTracker.v1';
+const TYPES=[{k:'sleep',n:'គេង',c:'var(--sleep)'},{k:'work',n:'ធ្វើការ',c:'var(--work)'},{k:'ex',n:'ហាត់ប្រាណ',c:'var(--ex)'},{k:'rest',n:'សម្រាក/ផ្សេងៗ',c:'var(--rest)'}];
+const MEALS=[{k:'b',n:'អាហារពេលព្រឹក',t:'07:00'},{k:'l',n:'អាហារថ្ងៃត្រង់',t:'12:00'},{k:'d',n:'អាហារពេលល្ងាច',t:'18:30'},{k:'s',n:'អាហារសម្រន់',t:''}];
+const MOODS=['😞','😕','😐','🙂','😄'];
+const KM_D=['អាទិត្យ','ចន្ទ','អង្គារ','ពុធ','ព្រហស្បតិ៍','សុក្រ','សៅរ៍'];
+const KM_M=['មករា','កុម្ភៈ','មីនា','មេសា','ឧសភា','មិថុនា','កក្កដា','សីហា','កញ្ញា','តុលា','វិច្ឆិកា','ធ្នូ'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const dur=a=>{let d=mins(a.e)-mins(a.s);if(d<0)d+=1440;return d};
+const fmtH=m=>{const h=Math.floor(m/60),r=m%60;return h?(h+'h'+(r?' '+r+'m':'')):r+'m'};
+
+let db={days:{},goal:8,cup:250,run:null};
+try{const s=JSON.parse(localStorage.getItem(K));if(s&&s.days)db=Object.assign(db,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}};
+let fs=null,uidV=null,flushT,unsub=[],metaDirty=false;const dirty=new Set(),pending=new Set();
+const save=()=>{persist();if(!uidV){dirty.clear();return}dirty.forEach(k=>pending.add(k));dirty.clear();metaDirty=true;clearTimeout(flushT);flushT=setTimeout(flush,700);setStatus('កំពុង sync…')};
+let cur=ymd(new Date());
+const day=(d=cur)=>{dirty.add(d);return db.days[d]||(db.days[d]={acts:[],meals:{},water:0,mood:0,note:''})};
+const peek=d=>db.days[d]||{acts:[],meals:{},water:0};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+function label(){const d=parse(cur);$('dlabel').textContent=(cur===ymd(new Date())?'ថ្ងៃនេះ · ':'')+'ថ្ងៃ'+KM_D[d.getDay()]+' '+d.getDate()+' '+KM_M[d.getMonth()]}
+
+function ring(){
+  const D=day(),cx=150,cy=150,r=118,w=26,svg=$('ring');
+  const pt=(m,rr)=>{const a=(m/1440)*2*Math.PI-Math.PI/2;return[cx+rr*Math.cos(a),cy+rr*Math.sin(a)]};
+  const arc=(s,e,col)=>{if(e<=s)e+=1440;const L=e-s>720?1:0,[x1,y1]=pt(s,r),[x2,y2]=pt(Math.min(e,s+1439.9),r);return`<path d="M${x1} ${y1}A${r} ${r} 0 ${L} 1 ${x2} ${y2}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="butt"/>`};
+  let h=`<circle cx="${cx}" cy="${cy}" r="${r}" stroke="var(--line)" stroke-width="${w}" fill="none"/>`;
+  for(let i=0;i<24;i++){const[a,b]=pt(i*60,r+w/2+2),[c,d2]=pt(i*60,r+w/2+(i%6?6:10));h+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d2}" stroke="var(--mut)" stroke-width="${i%6?1:2}"/>`}
+  [0,6,12,18].forEach(i=>{const[x,y]=pt(i*60,r-w/2-14);h+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="13" fill="var(--mut)">${i}h</text>`});
+  D.acts.forEach(a=>{const t=TYPES.find(x=>x.k===a.t)||TYPES[3];h+=arc(mins(a.s),mins(a.e),t.c)});
+  if(db.run&&ymd(new Date(db.run.at))===cur){const s=new Date(db.run.at),t=TYPES.find(x=>x.k===db.run.t);h+=`<g opacity=".55">${arc(mins(hm(s)),mins(hm(new Date())),t.c)}</g>`}
+  if(cur===ymd(new Date())){const n=new Date(),[x,y]=pt(n.getHours()*60+n.getMinutes(),r+w/2+4),[x2,y2]=pt(n.getHours()*60+n.getMinutes(),r-w/2-4);h+=`<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>`}
+  svg.innerHTML=h;
+  const tot=k=>D.acts.filter(a=>a.t===k).reduce((s,a)=>s+dur(a),0);
+  $('csleep').textContent=fmtH(tot('sleep'));
+  $('cwork').textContent='ធ្វើការ '+fmtH(tot('work'));
+}
+
+function timers(){
+  $('timers').innerHTML=TYPES.map(t=>`<button class="tbtn${db.run&&db.run.t===t.k?' on':''}" data-t="${t.k}" style="background:${t.c};color:#fff">${t.n}<small>${db.run&&db.run.t===t.k?'កំពុងរាប់ · ចុចដើម្បីបញ្ឈប់':'ចុចដើម្បីចាប់ផ្ដើម'}</small></button>`).join('');
+  tick();
+}
+function tick(){
+  const el=$('run');
+  if(!db.run){el.style.display='none';return}
+  const t=TYPES.find(x=>x.k===db.run.t),m=Math.floor((Date.now()-db.run.at)/60000);
+  el.style.display='block';
+  el.innerHTML=`<b style="color:${t.c}">● ${t.n}</b> ចាប់ពី ${hm(new Date(db.run.at))} · ${fmtH(m)}`;
+}
+function toggle(k){
+  const now=Date.now();
+  if(db.run){
+    const r=db.run,s=new Date(r.at),e=new Date(now);
+    if(now-r.at>=60000)day(ymd(s)).acts.push({id:uid(),t:r.t,s:hm(s),e:hm(e),n:''});
+    db.run=null;
+    if(r.t===k){save();render();return}
+  }
+  db.run={t:k,at:now};save();render();
+}
+
+function stats(){
+  const D=day(),tot=k=>D.acts.filter(a=>a.t===k).reduce((s,a)=>s+dur(a),0);
+  const meals=MEALS.filter(m=>D.meals[m.k]&&D.meals[m.k].on).length;
+  $('stats').innerHTML=`<div><span class="mut">ហាត់ប្រាណ</span><b>${fmtH(tot('ex'))}</b></div><div><span class="mut">កាហ្វេ</span><b>${(D.coffee||[]).length}</b></div><div><span class="mut">ទឹក</span><b>${D.water}/${db.goal}</b></div><div><span class="mut">អាហារ</span><b>${meals}/3</b></div>`;
+  $('legend').innerHTML=TYPES.map(t=>`<span><i style="background:${t.c}"></i>${t.n}</span>`).join('');
+}
+
+function water(){
+  const D=day();
+  $('wnum').textContent=D.water+' / '+db.goal+' កែវ';
+  $('wml').textContent=(D.water*db.cup)+' ml';
+  const n=Math.max(db.goal,D.water);
+  $('glasses').innerHTML=Array.from({length:n},(_,i)=>`<button class="glass${i<D.water?' f':''}" data-g="${i}" aria-label="កែវទី ${i+1}"></button>`).join('');
+  $('goal').value=db.goal;$('cup').value=db.cup;
+  const C=D.coffee||[];
+  $('cnum').textContent=C.length+' កែវ';
+  $('ctimes').textContent=C.length?'ម៉ោង '+C.join(', '):'មិនទាន់ផឹក';
+  $('cups').innerHTML=C.map((t,i)=>`<button class="cup" data-c="${i}" aria-label="លុបកាហ្វេម៉ោង ${esc(t)}">${esc(t)}</button>`).join('');
+}
+
+function meals(){
+  const D=day();
+  $('meals').innerHTML=MEALS.map(m=>{const v=D.meals[m.k]||{};return`<div class="meal"><button class="chk${v.on?' on':''}" data-m="${m.k}" aria-label="${m.n}">${v.on?'✓':''}</button><div><label for="mf-${m.k}">${m.n}</label><input id="mf-${m.k}" data-mf="${m.k}" placeholder="ញ៉ាំអ្វីខ្លះ?" value="${esc(v.food)}"></div><input type="time" data-mt="${m.k}" aria-label="ម៉ោង ${m.n}" value="${esc(v.time)}"></div>`}).join('');
+}
+
+function acts(){
+  const D=day();
+  D.acts.sort((a,b)=>mins(a.s)-mins(b.s));
+  $('acts').innerHTML=D.acts.length?D.acts.map(a=>{const t=TYPES.find(x=>x.k===a.t)||TYPES[3];return`<li><span class="dot" style="background:${t.c}"></span><div><b>${t.n}</b> · ${esc(a.s)}–${esc(a.e)} <span class="mut">(${fmtH(dur(a))})</span>${a.n?`<div class="mut">${esc(a.n)}</div>`:''}</div><button class="x" data-del="${esc(a.id)}" aria-label="លុប">×</button></li>`}).join(''):'<li style="display:block" class="mut">មិនទាន់មានកំណត់ត្រា — ចុចប៊ូតុងខាងលើ ឬបន្ថែមខាងក្រោម</li>';
+}
+
+function mood(){
+  const D=day();
+  $('moods').innerHTML=MOODS.map((m,i)=>`<button data-mood="${i+1}" class="${D.mood===i+1?'on':''}" aria-label="អារម្មណ៍ ${i+1}">${m}</button>`).join('');
+  if(document.activeElement!==$('note'))$('note').value=D.note||'';
+}
+
+function week(){
+  const end=parse(cur),cols=[];let mx=10;
+  for(let i=6;i>=0;i--){const d=new Date(end);d.setDate(d.getDate()-i);const k=ymd(d),D=peek(k);
+    const t=x=>D.acts.filter(a=>a.t===x).reduce((s,a)=>s+dur(a),0)/60;
+    const c={k,d,s:t('sleep'),w:t('work'),wa:D.water,co:(D.coffee||[]).length};mx=Math.max(mx,c.s,c.w,c.wa);cols.push(c)}
+  $('week').innerHTML=cols.map(c=>`<div class="col${c.k===cur?' cur':''}"><div class="bars" title="គេង ${c.s.toFixed(1)}h · ធ្វើការ ${c.w.toFixed(1)}h · ទឹក ${c.wa}"><span style="height:${c.s/mx*100}%;background:var(--sleep)"></span><span style="height:${c.w/mx*100}%;background:var(--work)"></span><span style="height:${c.wa/mx*100}%;background:var(--water)"></span><span style="height:${c.co/mx*100}%;background:var(--coffee)"></span></div>${c.s?c.s.toFixed(1)+'h':'–'}<span>${KM_D[c.d.getDay()].slice(0,3)} ${c.d.getDate()}</span></div>`).join('');
+}
+
+function render(){label();ring();timers();stats();water();meals();acts();mood();week()}
+
+$('timers').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)toggle(b.dataset.t)});
+$('prev').onclick=()=>{const d=parse(cur);d.setDate(d.getDate()-1);cur=ymd(d);render()};
+$('next').onclick=()=>{const d=parse(cur);d.setDate(d.getDate()+1);cur=ymd(d);render()};
+$('today').onclick=()=>{cur=ymd(new Date());render()};
+$('wplus').onclick=()=>{day().water++;save();water();stats();week()};
+$('wminus').onclick=()=>{const D=day();if(D.water>0)D.water--;save();water();stats();week()};
+$('glasses').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const D=day(),i=+b.dataset.g;D.water=D.water===i+1?i:i+1;save();water();stats();week()});
+const nowT=()=>cur===ymd(new Date())?hm(new Date()):'—';
+$('cplus').onclick=()=>{const D=day();(D.coffee||(D.coffee=[])).push(nowT());save();water();stats();week()};
+$('cminus').onclick=()=>{const D=day();if(D.coffee&&D.coffee.length)D.coffee.pop();save();water();stats();week()};
+$('cups').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const D=day(),[g]=D.coffee.splice(+b.dataset.c,1);save();water();stats();week();showUndo(()=>{day().coffee.push(g);day().coffee.sort();save();water();stats();week()})});
+$('goal').onchange=e=>{db.goal=Math.max(1,+e.target.value||8);save();water();stats()};
+$('cup').onchange=e=>{db.cup=Math.max(50,+e.target.value||250);save();water()};
+$('meals').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const D=day(),k=b.dataset.m,v=D.meals[k]||(D.meals[k]={});v.on=!v.on;if(v.on&&!v.time){const m=MEALS.find(x=>x.k===k);v.time=cur===ymd(new Date())?hm(new Date()):m.t}save();meals();stats()});
+$('meals').addEventListener('input',e=>{const t=e.target,k=t.dataset.mf||t.dataset.mt;if(!k)return;const D=day(),v=D.meals[k]||(D.meals[k]={});if(t.dataset.mf){v.food=t.value;if(t.value)v.on=true}else v.time=t.value;save();stats();const b=document.querySelector(`[data-m="${k}"]`);if(b){b.classList.toggle('on',!!v.on);b.textContent=v.on?'✓':''}});
+$('ft').innerHTML=TYPES.map(t=>`<option value="${t.k}">${t.n}</option>`).join('');
+$('addf').addEventListener('submit',e=>{e.preventDefault();const s=$('fs').value,en=$('fe').value;if(!s||!en)return;day().acts.push({id:uid(),t:$('ft').value,s,e:en,n:$('fn').value.trim()});$('fn').value='';save();render()});
+$('acts').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const D=day(),i=D.acts.findIndex(a=>a.id===b.dataset.del);if(i<0)return;const[gone]=D.acts.splice(i,1);save();render();showUndo(()=>{day().acts.push(gone);save();render()})});
+$('moods').addEventListener('click',e=>{const b=e.target.closest('[data-mood]');if(!b)return;const D=day(),v=+b.dataset.mood;D.mood=D.mood===v?0:v;save();mood()});
+$('note').addEventListener('input',e=>{day().note=e.target.value;save()});
+
+let undoT;
+function showUndo(fn){
+  let el=$('undo');
+  if(!el){el=document.createElement('div');el.id='undo';el.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 6px 6px 16px;border-radius:14px;display:flex;gap:10px;align-items:center;z-index:9';document.body.appendChild(el)}
+  el.innerHTML='បានលុប <button style="background:var(--main);color:#fff">មិនលុបវិញ</button>';
+  el.querySelector('button').onclick=()=>{fn();el.remove()};
+  clearTimeout(undoT);undoT=setTimeout(()=>el.remove(),5000);
+}
+
+const dlg=$('dlg');let mode='';
+$('exp').onclick=()=>{mode='exp';$('dlgt').textContent='ចម្លងទិន្នន័យ';$('dlgx').value=JSON.stringify(db);$('dlgm').textContent='ចុច «យល់ព្រម» ដើម្បីចម្លង រួចរក្សាទុកក្នុង Notes ឬ Telegram។';dlg.showModal()};
+$('imp').onclick=()=>{mode='imp';$('dlgt').textContent='ស្ដារទិន្នន័យ';$('dlgx').value='';$('dlgm').textContent='បិទភ្ជាប់ទិន្នន័យដែលបានចម្លង។ ទិន្នន័យបច្ចុប្បន្ននឹងត្រូវជំនួស។';dlg.showModal()};
+$('dlgc').onclick=()=>dlg.close();
+$('dlgok').onclick=async()=>{
+  if(mode==='exp'){try{await navigator.clipboard.writeText($('dlgx').value);$('dlgm').textContent='បានចម្លងរួចរាល់ ✓'}catch(e){$('dlgx').select();$('dlgm').textContent='សូមចុចជាប់លើអក្សរ ហើយជ្រើស Copy។'}return}
+  try{const d=JSON.parse($('dlgx').value);if(!d||!d.days)throw 0;db=Object.assign({days:{},goal:8,cup:250,run:null},d);Object.keys(db.days).forEach(k=>dirty.add(k));save();render();dlg.close()}catch(e){$('dlgm').textContent='ទិន្នន័យមិនត្រឹមត្រូវ។'}
+};
+
+const clean=o=>JSON.parse(JSON.stringify(o));
+function setStatus(t){$('acctBtn').textContent='☁ '+t;$('acctMsg').textContent=t}
+const userRef=()=>fs.collection('dailyTracker').doc(uidV);
+async function flush(){
+  if(!uidV)return;
+  const ks=[...pending],ref=userRef();
+  try{
+    for(let i=0;i<ks.length||(i===0&&metaDirty);i+=400){
+      const b=fs.batch();
+      ks.slice(i,i+400).forEach(k=>{if(db.days[k])b.set(ref.collection('days').doc(k),clean(db.days[k]))});
+      if(i===0&&metaDirty){b.set(ref.collection('meta').doc('settings'),{goal:db.goal,cup:db.cup,run:db.run||null});metaDirty=false}
+      await b.commit();
+    }
+    ks.forEach(k=>pending.delete(k));setStatus('បាន sync ✓');
+  }catch(e){setStatus('sync មិនបាន ('+(e.code||'offline')+')');clearTimeout(flushT);flushT=setTimeout(flush,15000)}
+}
+function getCfg(){if(FIREBASE_CONFIG)return FIREBASE_CONFIG;try{return JSON.parse(localStorage.getItem(K+'.fbcfg'))}catch(e){return null}}
+function parseCfg(s){const m=s.match(/\{[\s\S]*\}/);if(!m)throw 0;return JSON.parse(m[0].replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g,'$1"$2":').replace(/'/g,'"').replace(/,\s*\}/,'}'))}
+function acctView(u){
+  const c=!!getCfg();
+  $('cfgBox').style.display=c?'none':'block';
+  $('loginBox').style.display=c&&!u?'block':'none';
+  $('outBox').style.display=u?'block':'none';
+  $('cfgReset').style.display=c&&!u&&!FIREBASE_CONFIG?'':'none';
+  if(u)$('who').textContent=u.email||'';
+}
+async function onUser(u){
+  unsub.forEach(f=>f());unsub=[];uidV=u?u.uid:null;acctView(u);
+  if(!u){setStatus('មិនទាន់ sync');return}
+  setStatus('កំពុង sync…');
+  const ref=userRef();
+  try{
+    const snap=await ref.collection('days').get(),remote=new Set();
+    snap.forEach(d=>{remote.add(d.id);db.days[d.id]=d.data()});
+    Object.keys(db.days).forEach(k=>{if(!remote.has(k))pending.add(k)});
+    const m=await ref.collection('meta').doc('settings').get();
+    if(m.exists){const v=m.data();db.goal=v.goal||8;db.cup=v.cup||250;db.run=v.run||null}else metaDirty=true;
+    persist();render();await flush();
+  }catch(e){setStatus('sync មិនបាន ('+(e.code||'offline')+')')}
+  unsub.push(ref.collection('days').onSnapshot(s=>{let ch=false;s.docChanges().forEach(c=>{if(c.doc.metadata.hasPendingWrites||pending.has(c.doc.id))return;if(c.type==='removed')delete db.days[c.doc.id];else db.days[c.doc.id]=c.doc.data();ch=true});if(ch){persist();render()}},e=>setStatus('sync មិនបាន ('+e.code+')')));
+  unsub.push(ref.collection('meta').doc('settings').onSnapshot(d=>{if(!d.exists||d.metadata.hasPendingWrites||metaDirty)return;const v=d.data();db.goal=v.goal||8;db.cup=v.cup||250;db.run=v.run||null;persist();render()}));
+}
+function startFb(){
+  const c=getCfg();acctView(null);
+  if(!c){setStatus('មិនទាន់ sync');return}
+  if(typeof firebase==='undefined'){setStatus('Sync មិនដំណើរការនៅទីនេះ');return}
+  try{if(!firebase.apps.length)firebase.initializeApp(c);fs=firebase.firestore();firebase.auth().onAuthStateChanged(onUser)}catch(e){setStatus('config មិនត្រឹមត្រូវ')}
+}
+const authErr=e=>({'auth/invalid-credential':'Email ឬ password មិនត្រូវ','auth/wrong-password':'Password មិនត្រូវ','auth/user-not-found':'រកមិនឃើញគណនី','auth/email-already-in-use':'Email នេះមានគណនីរួចហើយ — សូមចុច «ចូល»','auth/weak-password':'Password ត្រូវមានយ៉ាងតិច ៦ តួ','auth/invalid-email':'Email មិនត្រឹមត្រូវ','auth/operation-not-allowed':'សូមបើក Email/Password ក្នុង Firebase Authentication'}[e.code]||e.message);
+$('acctBtn').onclick=()=>{acctView(typeof firebase!=='undefined'&&firebase.apps.length?firebase.auth().currentUser:null);$('acct').showModal()};
+$('acctClose').onclick=()=>$('acct').close();
+$('cfgSave').onclick=()=>{try{const c=parseCfg($('cfgX').value);if(!c.apiKey||!c.projectId)throw 0;localStorage.setItem(K+'.fbcfg',JSON.stringify(c));startFb();$('acctMsg').textContent='រក្សាទុក config រួចហើយ ✓ — ឥឡូវចូលគណនី'}catch(e){$('acctMsg').textContent='config មិនត្រឹមត្រូវ — សូមចម្លងទាំងមូលចាប់ពី { ដល់ }'}};
+$('cfgReset').onclick=()=>{try{localStorage.removeItem(K+'.fbcfg')}catch(e){}location.reload()};
+const cred=()=>[$('em').value.trim(),$('pw').value];
+$('signIn').onclick=async()=>{try{await firebase.auth().signInWithEmailAndPassword(...cred());$('acct').close()}catch(e){$('acctMsg').textContent=authErr(e)}};
+$('signUp').onclick=async()=>{try{await firebase.auth().createUserWithEmailAndPassword(...cred());$('acct').close()}catch(e){$('acctMsg').textContent=authErr(e)}};
+$('signOut').onclick=()=>firebase.auth().signOut();
+$('syncNow').onclick=()=>{metaDirty=true;Object.keys(db.days).forEach(k=>pending.add(k));flush()};
+startFb();
+
+render();
+setInterval(()=>{tick();if(cur===ymd(new Date())||db.run)ring()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+}
+</script>
+</body>
+</html>
