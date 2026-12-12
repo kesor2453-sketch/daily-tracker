@@ -107,7 +107,7 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
 .chk.on{background:var(--work)}
 .meal label{font-weight:500;display:block;font-size:14px}
 .moods{display:flex;gap:6px}
-.moods button{flex:1;font-size:15px;padding:0 4px}
+.moods button{flex:1;font-size:15px;padding:4px}
 .moods button.on{background:var(--main);color:#fff}
 </style>
 <section class="grid2">
@@ -140,9 +140,10 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
     <ul class="list" id="meals"></ul>
     <form id="mealF" class="mform">
       <div class="moods" id="mK"></div>
+      <div class="chips" id="foods"></div>
       <div class="row" style="margin-top:8px">
         <input id="mT" type="time" aria-label="ម៉ោងញ៉ាំ" style="flex:0 0 120px">
-        <input id="mF" placeholder="ញ៉ាំអ្វី? (ឧ. បាយសាច់ជ្រូក)" aria-label="ម្ហូប">
+        <input id="mF" placeholder="ញ៉ាំអ្វី? (ចុចជ្រើសខាងក្រោម)" aria-label="ម្ហូប">
         <button class="prim" style="flex:0 0 auto">+ បន្ថែម</button>
       </div>
     </form>
@@ -155,26 +156,28 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
 .list li:last-child{border:0}
 .dot{width:12px;height:12px;border-radius:4px}
 .x{min-height:36px;width:36px;padding:0;background:transparent;color:var(--mut);font-size:20px}
-form.add{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:8px;margin-top:12px}
-@media(max-width:600px){form.add{grid-template-columns:repeat(2,minmax(0,1fr))}form.add .n{grid-column:1/-1}}
+.list li.ed{cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{min-height:36px;border-radius:99px;font-size:14px;padding:0 12px}
+.chips button.on{background:var(--main);color:#fff}
+.moods small{display:block;font-size:11px;line-height:1.2}
+.runrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.runrow button{min-height:36px;font-size:14px}
 .prim{background:var(--main);color:#fff}
 </style>
 <section class="grid2">
   <div class="card">
-    <h2>កំណត់ត្រាសកម្មភាព</h2>
+    <h2>កំណត់ត្រាថ្ងៃនេះ</h2>
+    <p class="mut" style="margin:-6px 0 6px">បង្ហាញដោយស្វ័យប្រវត្តិពីខាងលើ · ចុចលើសកម្មភាពដើម្បីកែម៉ោង</p>
     <ul class="list" id="acts"></ul>
-    <form class="add" id="addf">
-      <select id="ft" aria-label="ប្រភេទ"></select>
-      <input id="fs" type="time" aria-label="ចាប់ផ្ដើម" required>
-      <input id="fe" type="time" aria-label="បញ្ចប់" required>
-      <input id="fn" class="n" placeholder="កំណត់ចំណាំ" aria-label="កំណត់ចំណាំ">
-      <button class="prim">បន្ថែម</button>
-    </form>
+    <button id="addAct" style="margin-top:12px;width:100%">+ បន្ថែមសកម្មភាពដោយដៃ</button>
   </div>
   <div class="card">
     <h2>អារម្មណ៍ និងកំណត់ចំណាំ</h2>
     <div class="moods" id="moods"></div>
-    <textarea id="note" rows="4" style="margin-top:12px" placeholder="ថ្ងៃនេះយ៉ាងម៉េចដែរ?"></textarea>
+    <p class="mut" style="margin:12px 0 0">ថ្ងៃនេះយ៉ាងម៉េចដែរ? (ចុចជ្រើស)</p>
+    <div class="chips" id="tags"></div>
+    <textarea id="note" rows="3" style="margin-top:10px" placeholder="កំណត់ចំណាំបន្ថែម..."></textarea>
   </div>
 </section>
 
@@ -209,6 +212,16 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <span class="mut" style="align-self:center">ទិន្នន័យរក្សាទុកក្នុងឧបករណ៍នេះ</span>
 </div>
 </main>
+
+<dialog id="actD">
+  <h2 id="aH">កំណត់ម៉ោង</h2>
+  <label id="aTw">ប្រភេទ<select id="aT"></select></label>
+  <label>ម៉ោងចាប់ផ្ដើម<input id="aS" type="datetime-local"></label>
+  <label id="aEw">ម៉ោងបញ្ចប់<input id="aE" type="datetime-local"></label>
+  <label id="aNw">កំណត់ចំណាំ<input id="aN"></label>
+  <p class="mut" id="aMsg"></p>
+  <div class="row"><button id="aOk" class="prim">រក្សាទុក</button><button id="aDel" style="color:var(--work)">លុប</button><button id="aC">បិទ</button></div>
+</dialog>
 
 <dialog id="shift">
   <h2>ចូលវេនធ្វើការ</h2>
@@ -269,7 +282,9 @@ const TYPES=[{k:'sleep',n:'គេង',c:'var(--sleep)'},{k:'work',n:'ធ្វ�
 const MEALS=[{k:'b',n:'ព្រឹក',f:'អាហារពេលព្រឹក',t:'07:00',c:'#f2a900'},{k:'l',n:'ថ្ងៃត្រង់',f:'អាហារថ្ងៃត្រង់',t:'12:00',c:'#ff6b4a'},{k:'d',n:'ល្ងាច',f:'អាហារពេលល្ងាច',t:'18:30',c:'#5b5fd6'},{k:'s',n:'សម្រន់',f:'អាហារសម្រន់',t:'',c:'#20a4c8'}];
 const mealKind=t=>{const m=mins(t);return m>=240&&m<630?'b':m>=630&&m<870?'l':m>=990&&m<1350?'d':'s'};
 const mlOf=D=>{if(!D)return[];if(!D.ml){D.ml=[];Object.entries(D.meals||{}).forEach(([k,v])=>{if(v&&v.on)D.ml.push({id:k+Math.random().toString(36).slice(2,6),k,time:v.time||'',food:v.food||''})})}return D.ml};
-const MOODS=['😞','😕','😐','🙂','😄'];
+const MOODS=[['😞','អាក្រក់'],['😕','មិនសូវល្អ'],['😐','ធម្មតា'],['🙂','ល្អ'],['😄','ល្អណាស់']];
+const TAGS=['សប្បាយចិត្ត','មានថាមពល','ស្ងប់ស្ងាត់','រវល់ខ្លាំង','អស់កម្លាំង','ស្ត្រេស','គេងមិនគ្រប់','ឈឺក្បាល','ឈឺពោះ','ផ្ដាសាយ','ធុញទ្រាន់','ញ៉ាំច្រើនពេក','ហាត់ប្រាណបានល្អ','ជួបគ្រួសារ/មិត្ត'];
+const FOODS={b:['បបរ','គុយទាវ','នំបញ្ចុក','បាយសាច់ជ្រូក','បាយមាន់','នំប៉័ង','ពងមាន់','មីសួប'],l:['បាយ+សម្ល','បាយឆា','មីឆា','សម្លកកូរ','សម្លម្ជូរ','ត្រីអាំង','សាច់អាំង','ឆាបន្លែ','បាយសាច់ជ្រូក'],d:['បាយ+សម្ល','សម្លម្ជូរ','ស្ងោរជ្រក់','ត្រីចៀន','ឆាបន្លែ','ប្រហុកខ្ទិះ','សាច់គោឡុកឡាក់','បបរ'],s:['ផ្លែឈើ','នំ','ទឹកដោះគោ','ទឹកផ្លែឈើ','សណ្ដែក','ការ៉េម','ទឹកក្រូចឆ្មា','នំស្រួយ']};
 const KM_D=['អាទិត្យ','ចន្ទ','អង្គារ','ពុធ','ព្រហស្បតិ៍','សុក្រ','សៅរ៍'];
 const KM_M=['មករា','កុម្ភៈ','មីនា','មេសា','ឧសភា','មិថុនា','កក្កដា','សីហា','កញ្ញា','តុលា','វិច្ឆិកា','ធ្នូ'];
 const $=id=>document.getElementById(id);
@@ -324,15 +339,16 @@ function tick(){
   if(!db.run){el.style.display='none';return}
   const t=TYPES.find(x=>x.k===db.run.t),m=Math.max(0,Math.floor((Date.now()-db.run.at)/60000));
   el.style.display='block';
-  const sd=new Date(db.run.at);el.innerHTML=`<b style="color:${t.c}">● ${t.n}</b> ចាប់ពី ${hm(sd)}${ymd(sd)!==ymd(new Date())?' ('+dm(ymd(sd))+')':''} · ${fmtH(m)}`;
+  const sd=new Date(db.run.at);el.innerHTML=`<div class="runrow"><span style="flex:1"><b style="color:${t.c}">● ${t.n}</b> ចាប់ពី ${hm(sd)}${ymd(sd)!==ymd(new Date())?' ('+dm(ymd(sd))+')':''} · ${fmtH(m)}</span><button data-runedit>កែម៉ោងចាប់ផ្ដើម</button><button data-runstop class="prim">បញ្ឈប់</button></div>`;
 }
+const endFor=(r,now)=>r.t==='work'?Math.max(snap(now),r.at):now;
+function addAct(t,s,e,n,id){const S=new Date(s),E=new Date(e),a={id:id||uid(),t,s:hm(S),e:hm(E),n:n||''};if(ymd(E)!==ymd(S))a.ed=ymd(E);day(ymd(S)).acts.push(a)}
+function stopRun(now){const r=db.run;if(!r)return;const e=endFor(r,now);if(e-r.at>=60000)addAct(r.t,r.at,e,r.n);db.run=null}
 function toggle(k){
   const now=Date.now();
   if(db.run){
-    const r=db.run,s=new Date(r.at),e=new Date(r.t==='work'?Math.max(snap(now),r.at):now);
-    if(e-s>=60000){const a={id:uid(),t:r.t,s:hm(s),e:hm(e),n:r.n||''};if(ymd(e)!==ymd(s))a.ed=ymd(e);day(ymd(s)).acts.push(a)}
-    db.run=null;
-    if(r.t===k){save();render();return}
+    if(db.run.t===k){openAct('stop');return}
+    stopRun(now);
   }
   if(k==='work'){save();render();openShift();return}
   db.run={t:k,at:now};save();render();
@@ -362,17 +378,28 @@ function meals(){
   const ML=mlOf(day()).slice().sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
   $('meals').innerHTML=ML.length?ML.map(x=>{const m=MEALS.find(y=>y.k===x.k)||MEALS[3];return`<li><span class="dot" style="background:${m.c}"></span><div><span class="mtag" style="background:${m.c}">${m.n}</span><b>${esc(x.time)||'—'}</b>${x.food?` · ${esc(x.food)}`:''}</div><button class="x" data-dm="${esc(x.id)}" aria-label="លុប">×</button></li>`}).join(''):'<li style="display:block" class="mut">មិនទាន់កត់អាហារ</li>';
   if(!mPicked){$('mT').value=cur===ymd(new Date())?hm(new Date()):($('mT').value||'12:00');mSel=mealKind($('mT').value)}
+  const used={};Object.values(db.days).forEach(X=>(X.ml||[]).forEach(x=>{if(x.k===mSel&&x.food)x.food.split(', ').forEach(f=>used[f]=(used[f]||0)+1)}));
+  const recent=Object.keys(used).sort((a,b)=>used[b]-used[a]).slice(0,6),cur2=$('mF').value.split(', ').filter(Boolean);
+  $('foods').innerHTML=[...new Set([...recent,...FOODS[mSel]])].slice(0,14).map(f=>`<button type="button" data-food="${esc(f)}" class="${cur2.includes(f)?'on':''}">${esc(f)}</button>`).join('');
   $('mK').innerHTML=MEALS.map(m=>`<button type="button" data-mk="${m.k}" class="${mSel===m.k?'on':''}" style="${mSel===m.k?'background:'+m.c:''}">${m.n}</button>`).join('');
 }
 
 function acts(){
-  const L=around(cur);
-  $('acts').innerHTML=L.length?L.map(({a,k,s,e})=>{const t=TYPES.find(x=>x.k===a.t)||TYPES[3],ek=ymd(new Date(e*60000));return`<li><span class="dot" style="background:${t.c}"></span><div><b>${t.n}</b> · ${esc(a.s)}${k!==cur?' ('+dm(k)+')':''} – ${esc(a.e)}${ek!==cur?' ('+dm(ek)+')':''} <span class="mut">(${fmtH(e-s)})</span>${a.n?`<div class="mut">${esc(a.n)}</div>`:''}</div><button class="x" data-del="${esc(a.id)}" data-k="${esc(k)}" aria-label="លុប">×</button></li>`}).join(''):'<li style="display:block" class="mut">មិនទាន់មានកំណត់ត្រា — ចុចប៊ូតុងខាងលើ ឬបន្ថែមខាងក្រោម</li>';
+  const L=around(cur),D=peek(cur),d0=base(cur),items=[];
+  L.forEach(({a,k,s,e})=>{const t=TYPES.find(x=>x.k===a.t)||TYPES[3],ek=ymd(new Date(e*60000));items.push({m:Math.max(s-d0,-1),h:`<li class="ed" data-ea="${esc(a.id)}" data-k="${esc(k)}"><span class="dot" style="background:${t.c}"></span><div><b>${t.n}</b> · ${esc(a.s)}${k!==cur?' ('+dm(k)+')':''} – ${esc(a.e)}${ek!==cur?' ('+dm(ek)+')':''} <span class="mut">(${fmtH(e-s)})</span>${a.n?`<div class="mut">${esc(a.n)}</div>`:''}</div><button class="x" data-del="${esc(a.id)}" data-k="${esc(k)}" aria-label="លុប">×</button></li>`})});
+  if(db.run){const t=TYPES.find(x=>x.k===db.run.t),sd=new Date(db.run.at);if(base(ymd(sd))<=d0||ymd(sd)===cur)items.push({m:Math.max(sd.getTime()/60000-d0,-1),h:`<li><span class="dot" style="background:${t.c}"></span><div><b>${t.n}</b> · ${hm(sd)}${ymd(sd)!==cur?' ('+dm(ymd(sd))+')':''} – <i>កំពុងរាប់</i></div><span></span></li>`})}
+  mlOf(D).forEach(x=>{const m=MEALS.find(y=>y.k===x.k)||MEALS[3];items.push({m:x.time?mins(x.time):1500,h:`<li><span class="dot" style="background:${m.c}"></span><div><b>${m.f}</b> · ${esc(x.time)||'—'}${x.food?` <span class="mut">· ${esc(x.food)}</span>`:''}</div><span></span></li>`})});
+  (D.coffee||[]).forEach(t=>items.push({m:t.includes(':')?mins(t):1500,h:`<li><span class="dot" style="background:var(--coffee)"></span><div><b>កាហ្វេ</b> · ${esc(t)}</div><span></span></li>`}));
+  (D.wts||[]).forEach(t=>items.push({m:mins(t),h:`<li><span class="dot" style="background:var(--water)"></span><div><b>ផឹកទឹក</b> · ${esc(t)} <span class="mut">(${db.cup} ml)</span></div><span></span></li>`}));
+  items.sort((a,b)=>a.m-b.m);
+  $('acts').innerHTML=items.length?items.map(x=>x.h).join(''):'<li style="display:block" class="mut">មិនទាន់មានកំណត់ត្រា — ចុចប៊ូតុងខាងលើ</li>';
 }
 
 function mood(){
   const D=day();
-  $('moods').innerHTML=MOODS.map((m,i)=>`<button data-mood="${i+1}" class="${D.mood===i+1?'on':''}" aria-label="អារម្មណ៍ ${i+1}">${m}</button>`).join('');
+  $('moods').innerHTML=MOODS.map(([m,n],i)=>`<button data-mood="${i+1}" class="${D.mood===i+1?'on':''}" aria-label="${n}">${m}<small>${n}</small></button>`).join('');
+  const T=D.tags||[];
+  $('tags').innerHTML=TAGS.map(t=>`<button data-tag="${t}" class="${T.includes(t)?'on':''}">${t}</button>`).join('');
   if(document.activeElement!==$('note'))$('note').value=D.note||'';
 }
 
@@ -390,22 +417,20 @@ $('timers').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if
 $('prev').onclick=()=>{const d=parse(cur);d.setDate(d.getDate()-1);cur=ymd(d);render()};
 $('next').onclick=()=>{const d=parse(cur);d.setDate(d.getDate()+1);cur=ymd(d);render()};
 $('today').onclick=()=>{cur=ymd(new Date());render()};
-$('wplus').onclick=()=>{day().water++;db.lw=Date.now();save();water();stats();week()};
-$('wminus').onclick=()=>{const D=day();if(D.water>0)D.water--;save();water();stats();week()};
-$('glasses').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const D=day(),i=+b.dataset.g;D.water=D.water===i+1?i:i+1;save();water();stats();week()});
+$('wplus').onclick=()=>{const D=day();D.water++;db.lw=Date.now();if(cur===ymd(new Date()))(D.wts||(D.wts=[])).push(hm(new Date()));save();water();stats();week();acts()};
+$('wminus').onclick=()=>{const D=day();if(D.water>0)D.water--;if(D.wts&&D.wts.length>D.water)D.wts.length=D.water;save();water();stats();week();acts()};
+$('glasses').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const D=day(),i=+b.dataset.g,was=D.water;D.water=D.water===i+1?i:i+1;if(D.water>was){db.lw=Date.now();if(cur===ymd(new Date())){D.wts=D.wts||[];for(let j=was;j<D.water;j++)D.wts.push(hm(new Date()))}}else if(D.wts&&D.wts.length>D.water)D.wts.length=D.water;save();water();stats();week();acts()});
 const nowT=()=>cur===ymd(new Date())?hm(new Date()):'—';
-$('cplus').onclick=()=>{const D=day();(D.coffee||(D.coffee=[])).push(nowT());save();water();stats();week()};
-$('cminus').onclick=()=>{const D=day();if(D.coffee&&D.coffee.length)D.coffee.pop();save();water();stats();week()};
-$('cups').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const D=day(),[g]=D.coffee.splice(+b.dataset.c,1);save();water();stats();week();showUndo(()=>{day().coffee.push(g);day().coffee.sort();save();water();stats();week()})});
+$('cplus').onclick=()=>{const D=day();(D.coffee||(D.coffee=[])).push(nowT());save();water();stats();week();acts()};
+$('cminus').onclick=()=>{const D=day();if(D.coffee&&D.coffee.length)D.coffee.pop();save();water();stats();week();acts()};
+$('cups').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const D=day(),[g]=D.coffee.splice(+b.dataset.c,1);save();water();stats();week();acts();showUndo(()=>{day().coffee.push(g);day().coffee.sort();save();water();stats();week();acts()})});
 $('goal').onchange=e=>{db.goal=Math.max(1,+e.target.value||8);save();water();stats()};
 $('cup').onchange=e=>{db.cup=Math.max(50,+e.target.value||250);save();water()};
 let mSel='b',mPicked=false;
 $('mK').addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(!b)return;mSel=b.dataset.mk;mPicked=true;meals()});
 $('mT').addEventListener('input',()=>{if(!mPicked||mSel!=='s'){mSel=mealKind($('mT').value||'12:00');mPicked=true;meals()}});
-$('mealF').addEventListener('submit',e=>{e.preventDefault();const t=$('mT').value,f=$('mF').value.trim();if(!t&&!f)return;mlOf(day()).push({id:uid(),k:mSel,time:t,food:f});$('mF').value='';mPicked=false;save();meals();stats()});
-$('meals').addEventListener('click',e=>{const b=e.target.closest('[data-dm]');if(!b)return;const ML=mlOf(day()),i=ML.findIndex(x=>x.id===b.dataset.dm);if(i<0)return;const[g]=ML.splice(i,1);save();meals();stats();showUndo(()=>{mlOf(day()).push(g);save();meals();stats()})});
-$('ft').innerHTML=TYPES.map(t=>`<option value="${t.k}">${t.n}</option>`).join('');
-$('addf').addEventListener('submit',e=>{e.preventDefault();const s=$('fs').value,en=$('fe').value;if(!s||!en)return;day().acts.push({id:uid(),t:$('ft').value,s,e:en,n:$('fn').value.trim()});$('fn').value='';save();render()});
+$('mealF').addEventListener('submit',e=>{e.preventDefault();const t=$('mT').value,f=$('mF').value.trim();if(!t&&!f)return;mlOf(day()).push({id:uid(),k:mSel,time:t,food:f});$('mF').value='';mPicked=false;save();meals();stats();acts()});
+$('meals').addEventListener('click',e=>{const b=e.target.closest('[data-dm]');if(!b)return;const ML=mlOf(day()),i=ML.findIndex(x=>x.id===b.dataset.dm);if(i<0)return;const[g]=ML.splice(i,1);save();meals();stats();acts();showUndo(()=>{mlOf(day()).push(g);save();meals();stats();acts()})});
 $('acts').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const k=b.dataset.k,D=day(k),i=D.acts.findIndex(a=>a.id===b.dataset.del);if(i<0)return;const[gone]=D.acts.splice(i,1);save();render();showUndo(()=>{day(k).acts.push(gone);save();render()})});
 $('moods').addEventListener('click',e=>{const b=e.target.closest('[data-mood]');if(!b)return;const D=day(),v=+b.dataset.mood;D.mood=D.mood===v?0:v;save();mood()});
 $('note').addEventListener('input',e=>{day().note=e.target.value;save()});
@@ -486,6 +511,37 @@ $('signIn').onclick=async()=>{try{await firebase.auth().signInWithEmailAndPasswo
 $('signUp').onclick=async()=>{try{await firebase.auth().createUserWithEmailAndPassword(...cred());$('acct').close()}catch(e){$('acctMsg').textContent=authErr(e)}};
 $('signOut').onclick=()=>firebase.auth().signOut();
 $('syncNow').onclick=()=>{metaDirty=true;Object.keys(db.days).forEach(k=>pending.add(k));flush()};
+const dtl=t=>{const d=new Date(t);return ymd(d)+'T'+hm(d)};
+const pdtl=v=>{const m=v.match(/(\d+)-(\d+)-(\d+)T(\d+):(\d+)/);return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime():NaN};
+$('aT').innerHTML=TYPES.map(t=>`<option value="${t.k}">${t.n}</option>`).join('');
+let aMode='',aRef=null;
+function openAct(mode,ref){
+  aMode=mode;aRef=ref||null;$('aMsg').textContent='';const now=Date.now();
+  const show=(id,v)=>$(id).style.display=v?'':'none';
+  show('aEw',mode!=='run');show('aDel',mode==='edit');show('aTw',mode==='edit'||mode==='new');show('aNw',mode!=='run');
+  if(mode==='stop'||mode==='run'){const r=db.run,t=TYPES.find(x=>x.k===r.t);$('aH').textContent=(mode==='stop'?'បញ្ឈប់ ':'កែម៉ោងចាប់ផ្ដើម ')+t.n;$('aT').value=r.t;$('aS').value=dtl(r.at);$('aE').value=dtl(endFor(r,now));$('aN').value=r.n||''}
+  else if(mode==='edit'){const a=day(ref.k).acts.find(x=>x.id===ref.id);if(!a)return;const[s,e]=span(ref.k,a);$('aH').textContent='កែសកម្មភាព';$('aT').value=a.t;$('aS').value=dtl(s*60000);$('aE').value=dtl(e*60000);$('aN').value=a.n||''}
+  else{$('aH').textContent='បន្ថែមសកម្មភាព';$('aT').value='sleep';const d=parse(cur);d.setHours(new Date().getHours()-1,0);$('aS').value=dtl(d);$('aE').value=dtl(d.getTime()+3600000);$('aN').value=''}
+  $('actD').showModal();
+}
+$('aC').onclick=()=>$('actD').close();
+$('aOk').onclick=()=>{
+  const s=pdtl($('aS').value),e=pdtl($('aE').value),n=$('aN').value.trim();
+  if(isNaN(s)){$('aMsg').textContent='សូមដាក់ម៉ោងចាប់ផ្ដើម';return}
+  if(aMode==='run'){if(s>Date.now()+3600000){$('aMsg').textContent='ម៉ោងចាប់ផ្ដើមមិនទាន់ដល់';return}db.run.at=s;save();render();$('actD').close();return}
+  if(isNaN(e)||e<=s){$('aMsg').textContent='ម៉ោងបញ្ចប់ត្រូវក្រោយម៉ោងចាប់ផ្ដើម';return}
+  if(aMode==='stop'){addAct(db.run.t,s,e,n);db.run=null}
+  else if(aMode==='edit'){const D=day(aRef.k),i=D.acts.findIndex(x=>x.id===aRef.id);if(i>=0)D.acts.splice(i,1);addAct($('aT').value,s,e,n,aRef.id)}
+  else addAct($('aT').value,s,e,n);
+  save();render();$('actD').close();
+};
+$('aDel').onclick=()=>{const D=day(aRef.k),i=D.acts.findIndex(x=>x.id===aRef.id);if(i<0)return;const[g]=D.acts.splice(i,1),k=aRef.k;save();render();$('actD').close();showUndo(()=>{day(k).acts.push(g);save();render()})};
+$('addAct').onclick=()=>openAct('new');
+$('acts').addEventListener('click',e=>{if(e.target.closest('[data-del]'))return;const li=e.target.closest('[data-ea]');if(li)openAct('edit',{id:li.dataset.ea,k:li.dataset.k})});
+$('run').addEventListener('click',e=>{if(e.target.closest('[data-runedit]'))openAct('run');else if(e.target.closest('[data-runstop]'))openAct('stop')});
+$('foods').addEventListener('click',e=>{const b=e.target.closest('[data-food]');if(!b)return;const f=b.dataset.food;let L=$('mF').value.split(', ').filter(Boolean);L=L.includes(f)?L.filter(x=>x!==f):[...L,f];$('mF').value=L.join(', ');mPicked=true;meals()});
+$('tags').addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(!b)return;const D=day(),T=D.tags||(D.tags=[]),t=b.dataset.tag,i=T.indexOf(t);i<0?T.push(t):T.splice(i,1);save();mood()});
+
 let shH=7,shL=0;
 function shUpd(){
   document.querySelectorAll('#shH button').forEach(b=>b.classList.toggle('on',+b.dataset.h===shH));
