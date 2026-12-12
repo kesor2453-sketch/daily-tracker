@@ -149,6 +149,7 @@ header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
   <div class="zgrid">
     <label>🛏️ ចូលគេង<input id="zS" type="datetime-local"></label>
     <label>⏰ ភ្ញាក់<input id="zE" type="datetime-local"></label>
+    <button type="button" id="zSwap" style="grid-column:1/-1;min-height:38px;font-size:14px">⇅ ប្ដូរម៉ោងចូលគេង ↔ ភ្ញាក់</button>
     <label>⭐ ពិន្ទុគេង<input id="zSc" type="number" min="0" max="100" inputmode="numeric" placeholder="ឧ. 82"></label>
     <label>🌑 គេងជ្រៅ<span class="hm"><input id="zDpH" type="number" min="0" max="15" inputmode="numeric" placeholder="0"><i>h</i><input id="zDpM" type="number" min="0" max="59" inputmode="numeric" placeholder="0"><i>m</i></span></label>
     <label>🌗 គេងស្រាល<span class="hm"><input id="zLtH" type="number" min="0" max="15" inputmode="numeric" placeholder="0"><i>h</i><input id="zLtM" type="number" min="0" max="59" inputmode="numeric" placeholder="0"><i>m</i></span></label>
@@ -791,7 +792,10 @@ async function readZepp(file,prog){
   else if(/\bToday\b/i.test(text))r.date=ymd(new Date());
   // times after "Sleep"
   const si=text.search(/Sleep/i),tt=[...text.slice(si<0?0:si).matchAll(/(\d{1,2})\s*[:.]\s*(\d{2})\s*(am|pm)?/gi)].filter(m=>+m[1]<=23&&+m[2]<=59);
-  if(tt.length>=2){r.bed=t24(tt[0][1],tt[0][2],tt[0][3]);r.wake=t24(tt[1][1],tt[1][2],tt[1][3])}
+  {const sT=W(/^Sleep$/i).filter(x=>x.x0<375).sort((a,b)=>a.y0-b.y0)[0],TW=[];
+   words.forEach((x,i)=>{const m=x.t.match(/^(\d{1,2})[:.](\d{2})(am|pm)?$/i);if(!m||+m[1]>23||+m[2]>59||(sT&&x.y0<sT.y1))return;let ap=m[3];const nx=words[i+1];if(!ap&&nx&&/^(am|pm)$/i.test(nx.t)&&Math.abs(nx.y0-x.y0)<15)ap=nx.t;TW.push({x:x.x0,y:x.y0,v:t24(m[1],m[2],ap)})});
+   if(TW.length>=2){TW.sort((a,b)=>a.y-b.y);const row=TW.filter(t=>Math.abs(t.y-TW[0].y)<25).sort((a,b)=>a.x-b.x);if(row.length>=2){r.bed=row[0].v;r.wake=row[row.length-1].v}}
+   if(!r.bed&&tt.length>=2){r.bed=t24(tt[0][1],tt[0][2],tt[0][3]);r.wake=t24(tt[1][1],tt[1][2],tt[1][3])}}
   const g=(re,f=Number)=>{const m=text.match(re);return m?f(m[1].replace(/,/g,'')):null};
   r.dist=g(/Distance\s*([\d.,]+)\s*km/i);r.kcal=g(/Calories\s*([\d,]+)\s*k?cal/i);r.hra=g(/average heart rate\s*(\d{2,3})/i);
   r.awake=g(/Awake[^\d]{0,12}(\d{1,3})\s*min/i);
@@ -800,7 +804,7 @@ async function readZepp(file,prog){
   const rm=fixD(text).match(/REM[^\d]{0,10}(\d+\s*h\s*\d+\s*min|\d+\s*min)/i);if(rm)r.rem=durs(rm[1])[0];
   // sleep row: score, in bed, deep
   const st=W(/^Sleep$/i).filter(x=>x.x0<c1.width*.4).sort((a,b)=>a.y0-b.y0)[0];
-  if(st){const row=await ocrText(w,cropPad(c1,0,st.y1+8,c1.width,st.y1+85),6,'0123456789hmin ');const sm=row.match(/(?:^|\s)(\d{2,3})(?=\s+\d{1,2}\s*h)/)||row.match(/^\s*(\d{2,3})\b/);if(sm&&+sm[1]<=100)r.score=+sm[1];const D2=durs(row);if(D2.length>=2&&!r.deep)r.deep=D2[1];if(D2.length&&r.bed&&r.wake){}}
+  if(st){const row=await ocrText(w,cropPad(c1,0,st.y1+8,c1.width,st.y1+85),6,'0123456789hmin ');const sm=row.match(/(?:^|\s)(\d{2,3})(?=\s+\d{1,2}\s*h)/)||row.match(/^\s*(\d{2,3})\b/);if(sm&&+sm[1]<=100)r.score=+sm[1];const D2=durs(row);if(D2.length)r.inbed=D2[0];if(D2.length>=2&&!r.deep)r.deep=D2[1];if(D2.length&&r.bed&&r.wake){}}
   if(r.score==null){const sm=text.match(/(\d{2,3})\s*\n?.{0,30}Sleep score/i);if(sm&&+sm[1]<=100)r.score=+sm[1]}
   // steps
   const sp=W(/^Steps$/i)[0],dsw=W(/^Distance$/i)[0],caw=W(/^Calories$/i)[0];
@@ -809,6 +813,8 @@ async function readZepp(file,prog){
   const hw=W(/^Heart$/i)[0];
   if(hw){const rl=W(/^Relaxed$|^Normal$|^Light$|^Intense$/i).filter(x=>x.y0>hw.y1)[0];const t=await ocrText(w,cropPad(c1,0,hw.y1+5,rl?rl.x0-12:c1.width*.42,rl?rl.y1+5:hw.y1+140),6,'0123456789BPM ');const m=t.match(/(\d{2,3})/);if(m&&+m[1]>=30&&+m[1]<=220)r.hr=+m[1]}
   if(!r.hr){const m=text.match(/(\d{2,3})\s*BPM/);if(m)r.hr=+m[1]}
+  if(r.bed&&r.wake){const b=r.bed[0]*60+r.bed[1],w2=r.wake[0]*60+r.wake[1],d1=(w2-b+1440)%1440,d2=(b-w2+1440)%1440;
+    if(r.inbed?Math.abs(d2-r.inbed)<Math.abs(d1-r.inbed):(d1>960&&d2<=960)){const t=r.bed;r.bed=r.wake;r.wake=t}}
   return r;
 }
 $('thumbs').addEventListener('click',async e=>{
@@ -840,6 +846,10 @@ function saveZepp(){
   save();render();zepp(true);$('zMsg').textContent='បានរក្សាទុក ✓';return true
 }
 $('zSave').onclick=()=>saveZepp();
+$('zSwap').onclick=()=>{const s=pdtl($('zS').value),e=pdtl($('zE').value);if(isNaN(s)||isNaN(e))return;const S=new Date(s),E=new Date(e);
+  // keep wake on the shown day: new wake = old bed's clock time on wake day, new bed = old wake's clock time, before it
+  const nw=new Date(E.getFullYear(),E.getMonth(),E.getDate(),S.getHours(),S.getMinutes());let nb=new Date(E.getFullYear(),E.getMonth(),E.getDate(),E.getHours(),E.getMinutes());if(nb>=nw)nb.setDate(nb.getDate()-1);
+  $('zS').value=dtl(nb);$('zE').value=dtl(nw);$('zMsg').textContent='បានប្ដូរ — ចុច «រក្សាទុក»'};
 
 // ---- history
 let hM=null;
