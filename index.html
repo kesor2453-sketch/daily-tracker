@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>តាមដានសកម្មភាពប្រចាំថ្ងៃ</title>
 <meta name="claude:search" content="A personal daily activity tracker in Khmer for logging sleep, work, exercise, meals, water and coffee intake and mood. A 24-hour ring shows how the day was spent, with one-tap timers, a water glass counter, meal checklist and a seven-day summary chart. Similar to a habit tracker or daily journal app.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2b2d7c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -29,9 +34,12 @@ h2{font-size:19px;margin:0 0 10px}
 header{background:var(--main);color:#fff;padding:18px 0 90px}
 header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
 header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0}
-.nav{display:flex;gap:6px;align-items:center}
+.nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.nav button{white-space:nowrap;padding:0 12px}
+.chk2{display:flex!important;align-items:center;gap:10px;flex:1 1 100%!important}
+.chk2 input{width:24px;min-height:24px;flex:none}
 .nav button{background:rgba(255,255,255,.16);color:#fff}
-.nav b{min-width:150px;text-align:center;font-weight:500}
+.nav b{min-width:0;text-align:center;font-weight:500;white-space:nowrap}
 </style>
 <header>
   <div class="wrap">
@@ -170,6 +178,16 @@ dialog{border:0;border-radius:18px;background:var(--card);color:var(--ink);width
 dialog::backdrop{background:rgba(0,0,0,.5)}
 </style>
 <section class="card" style="margin-top:16px">
+  <h2>រំលឹក (Notification)</h2>
+  <div class="row">
+    <label class="chk2"><input type="checkbox" id="rOn"> បើកការរំលឹក</label>
+    <label>ផឹកទឹករៀងរាល់<select id="rW"><option value="0">មិនរំលឹក</option><option value="60">១ ម៉ោង</option><option value="90">១ ម៉ោងកន្លះ</option><option value="120">២ ម៉ោង</option><option value="180">៣ ម៉ោង</option></select></label>
+    <label class="chk2"><input type="checkbox" id="rM"> រំលឹកអាហារ (៧:០០ · ១២:០០ · ១៨:៣០)</label>
+  </div>
+  <p class="mut" id="rMsg" style="margin-bottom:0">មិនរំលឹកពេលកំពុងគេង។ លើ iPhone/iPad ត្រូវដាក់ app នៅ Home Screen (Share → Add to Home Screen) ទើបលោត notification បាន។</p>
+</section>
+
+<section class="card" style="margin-top:16px">
   <h2 id="wktitle">៧ ថ្ងៃចុងក្រោយ</h2>
   <div class="legend" style="justify-content:flex-start"><span><i style="background:var(--sleep)"></i>គេង (ម៉ោង)</span><span><i style="background:var(--work)"></i>ធ្វើការ (ម៉ោង)</span><span><i style="background:var(--water)"></i>ទឹក (កែវ)</span><span><i style="background:var(--coffee)"></i>កាហ្វេ (កែវ)</span></div>
   <div class="week" id="week"></div>
@@ -180,6 +198,18 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <span class="mut" style="align-self:center">ទិន្នន័យរក្សាទុកក្នុងឧបករណ៍នេះ</span>
 </div>
 </main>
+
+<dialog id="shift">
+  <h2>ចូលវេនធ្វើការ</h2>
+  <label>ថ្ងៃចូល<input id="shD" type="date"></label>
+  <p class="mut" style="margin:10px 0 4px">ម៉ោងចូល</p>
+  <div class="moods" id="shH"><button data-h="7">៧ ព្រឹក</button><button data-h="19">៧ ល្ងាច</button></div>
+  <p class="mut" style="margin:10px 0 4px">រយៈពេល</p>
+  <div class="moods" id="shL" style="flex-wrap:wrap"><button data-l="0">កំពុងធ្វើ</button><button data-l="12">12h</button><button data-l="24">24h</button><button data-l="36">36h</button><button data-l="48">48h</button></div>
+  <p class="mut" id="shInfo"></p>
+  <input id="shN" placeholder="កំណត់ចំណាំ (ឧ. វេន OPD)">
+  <div class="row" style="margin-top:12px"><button id="shOk" class="prim">រក្សាទុក</button><button id="shC">បិទ</button></div>
+</dialog>
 
 <dialog id="acct">
   <h2>Sync ជាមួយ Firebase</h2>
@@ -236,7 +266,10 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
 const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
-const dur=a=>{let d=mins(a.e)-mins(a.s);if(d<0)d+=1440;return d};
+const base=k=>parse(k).getTime()/60000;
+const span=(k,a)=>{const s=base(k)+mins(a.s);let e=(a.ed?base(a.ed):base(k))+mins(a.e);if(!a.ed&&e<=s)e+=1440;return[s,e]};
+const dm=k=>{const d=parse(k);return d.getDate()+'/'+(d.getMonth()+1)};
+const snap=t=>{const d=new Date(t);let b=null;for(let i=-1;i<=1;i++)for(const hh of [7,19]){const c=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i,hh).getTime();if(b===null||Math.abs(c-t)<Math.abs(b-t))b=c}return b};
 const fmtH=m=>{const h=Math.floor(m/60),r=m%60;return h?(h+'h'+(r?' '+r+'m':'')):r+'m'};
 
 let db={days:{},goal:8,cup:250,run:null};
@@ -247,9 +280,11 @@ const save=()=>{persist();if(!uidV){dirty.clear();return}dirty.forEach(k=>pendin
 let cur=ymd(new Date());
 const day=(d=cur)=>{dirty.add(d);return db.days[d]||(db.days[d]={acts:[],meals:{},water:0,mood:0,note:''})};
 const peek=d=>db.days[d]||{acts:[],meals:{},water:0};
+function around(D){const out=[],d0=base(D),d1=d0+1440;for(let i=-4;i<=0;i++){const dt=parse(D);dt.setDate(dt.getDate()+i);const k=ymd(dt),X=db.days[k];if(!X)continue;X.acts.forEach(a=>{const[s,e]=span(k,a);if(e>d0&&s<d1)out.push({a,k,s,e,os:Math.max(s,d0)-d0,oe:Math.min(e,d1)-d0})})}return out.sort((x,y)=>x.s-y.s)}
+const totIn=(D,t)=>around(D).filter(x=>x.a.t===t).reduce((m,x)=>m+x.oe-x.os,0);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-function label(){const d=parse(cur);$('dlabel').textContent=(cur===ymd(new Date())?'ថ្ងៃនេះ · ':'')+'ថ្ងៃ'+KM_D[d.getDay()]+' '+d.getDate()+' '+KM_M[d.getMonth()]}
+function label(){const d=parse(cur);$('dlabel').textContent=KM_D[d.getDay()]+' '+d.getDate()+' '+KM_M[d.getMonth()]}
 
 function ring(){
   const D=day(),cx=150,cy=150,r=118,w=26,svg=$('ring');
@@ -258,11 +293,11 @@ function ring(){
   let h=`<circle cx="${cx}" cy="${cy}" r="${r}" stroke="var(--line)" stroke-width="${w}" fill="none"/>`;
   for(let i=0;i<24;i++){const[a,b]=pt(i*60,r+w/2+2),[c,d2]=pt(i*60,r+w/2+(i%6?6:10));h+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d2}" stroke="var(--mut)" stroke-width="${i%6?1:2}"/>`}
   [0,6,12,18].forEach(i=>{const[x,y]=pt(i*60,r-w/2-14);h+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="13" fill="var(--mut)">${i}h</text>`});
-  D.acts.forEach(a=>{const t=TYPES.find(x=>x.k===a.t)||TYPES[3];h+=arc(mins(a.s),mins(a.e),t.c)});
-  if(db.run&&ymd(new Date(db.run.at))===cur){const s=new Date(db.run.at),t=TYPES.find(x=>x.k===db.run.t);h+=`<g opacity=".55">${arc(mins(hm(s)),mins(hm(new Date())),t.c)}</g>`}
+  around(cur).forEach(x=>{const t=TYPES.find(y=>y.k===x.a.t)||TYPES[3];h+=arc(x.os,x.oe,t.c)});
+  if(db.run){const d0=base(cur),s=Math.max(db.run.at/60000,d0)-d0,e=Math.min(Date.now()/60000,d0+1440)-d0,t=TYPES.find(x=>x.k===db.run.t);if(e>s)h+=`<g opacity=".55">${arc(s,e,t.c)}</g>`}
   if(cur===ymd(new Date())){const n=new Date(),[x,y]=pt(n.getHours()*60+n.getMinutes(),r+w/2+4),[x2,y2]=pt(n.getHours()*60+n.getMinutes(),r-w/2-4);h+=`<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>`}
   svg.innerHTML=h;
-  const tot=k=>D.acts.filter(a=>a.t===k).reduce((s,a)=>s+dur(a),0);
+  const tot=k=>totIn(cur,k);
   $('csleep').textContent=fmtH(tot('sleep'));
   $('cwork').textContent='ធ្វើការ '+fmtH(tot('work'));
 }
@@ -274,23 +309,24 @@ function timers(){
 function tick(){
   const el=$('run');
   if(!db.run){el.style.display='none';return}
-  const t=TYPES.find(x=>x.k===db.run.t),m=Math.floor((Date.now()-db.run.at)/60000);
+  const t=TYPES.find(x=>x.k===db.run.t),m=Math.max(0,Math.floor((Date.now()-db.run.at)/60000));
   el.style.display='block';
-  el.innerHTML=`<b style="color:${t.c}">● ${t.n}</b> ចាប់ពី ${hm(new Date(db.run.at))} · ${fmtH(m)}`;
+  const sd=new Date(db.run.at);el.innerHTML=`<b style="color:${t.c}">● ${t.n}</b> ចាប់ពី ${hm(sd)}${ymd(sd)!==ymd(new Date())?' ('+dm(ymd(sd))+')':''} · ${fmtH(m)}`;
 }
 function toggle(k){
   const now=Date.now();
   if(db.run){
-    const r=db.run,s=new Date(r.at),e=new Date(now);
-    if(now-r.at>=60000)day(ymd(s)).acts.push({id:uid(),t:r.t,s:hm(s),e:hm(e),n:''});
+    const r=db.run,s=new Date(r.at),e=new Date(r.t==='work'?Math.max(snap(now),r.at):now);
+    if(e-s>=60000){const a={id:uid(),t:r.t,s:hm(s),e:hm(e),n:r.n||''};if(ymd(e)!==ymd(s))a.ed=ymd(e);day(ymd(s)).acts.push(a)}
     db.run=null;
     if(r.t===k){save();render();return}
   }
+  if(k==='work'){save();render();openShift();return}
   db.run={t:k,at:now};save();render();
 }
 
 function stats(){
-  const D=day(),tot=k=>D.acts.filter(a=>a.t===k).reduce((s,a)=>s+dur(a),0);
+  const D=day(),tot=k=>totIn(cur,k);
   const meals=MEALS.filter(m=>D.meals[m.k]&&D.meals[m.k].on).length;
   $('stats').innerHTML=`<div><span class="mut">ហាត់ប្រាណ</span><b>${fmtH(tot('ex'))}</b></div><div><span class="mut">កាហ្វេ</span><b>${(D.coffee||[]).length}</b></div><div><span class="mut">ទឹក</span><b>${D.water}/${db.goal}</b></div><div><span class="mut">អាហារ</span><b>${meals}/3</b></div>`;
   $('legend').innerHTML=TYPES.map(t=>`<span><i style="background:${t.c}"></i>${t.n}</span>`).join('');
@@ -315,9 +351,8 @@ function meals(){
 }
 
 function acts(){
-  const D=day();
-  D.acts.sort((a,b)=>mins(a.s)-mins(b.s));
-  $('acts').innerHTML=D.acts.length?D.acts.map(a=>{const t=TYPES.find(x=>x.k===a.t)||TYPES[3];return`<li><span class="dot" style="background:${t.c}"></span><div><b>${t.n}</b> · ${esc(a.s)}–${esc(a.e)} <span class="mut">(${fmtH(dur(a))})</span>${a.n?`<div class="mut">${esc(a.n)}</div>`:''}</div><button class="x" data-del="${esc(a.id)}" aria-label="លុប">×</button></li>`}).join(''):'<li style="display:block" class="mut">មិនទាន់មានកំណត់ត្រា — ចុចប៊ូតុងខាងលើ ឬបន្ថែមខាងក្រោម</li>';
+  const L=around(cur);
+  $('acts').innerHTML=L.length?L.map(({a,k,s,e})=>{const t=TYPES.find(x=>x.k===a.t)||TYPES[3],ek=ymd(new Date(e*60000));return`<li><span class="dot" style="background:${t.c}"></span><div><b>${t.n}</b> · ${esc(a.s)}${k!==cur?' ('+dm(k)+')':''} – ${esc(a.e)}${ek!==cur?' ('+dm(ek)+')':''} <span class="mut">(${fmtH(e-s)})</span>${a.n?`<div class="mut">${esc(a.n)}</div>`:''}</div><button class="x" data-del="${esc(a.id)}" data-k="${esc(k)}" aria-label="លុប">×</button></li>`}).join(''):'<li style="display:block" class="mut">មិនទាន់មានកំណត់ត្រា — ចុចប៊ូតុងខាងលើ ឬបន្ថែមខាងក្រោម</li>';
 }
 
 function mood(){
@@ -329,7 +364,7 @@ function mood(){
 function week(){
   const end=parse(cur),cols=[];let mx=10;
   for(let i=6;i>=0;i--){const d=new Date(end);d.setDate(d.getDate()-i);const k=ymd(d),D=peek(k);
-    const t=x=>D.acts.filter(a=>a.t===x).reduce((s,a)=>s+dur(a),0)/60;
+    const t=x=>totIn(k,x)/60;
     const c={k,d,s:t('sleep'),w:t('work'),wa:D.water,co:(D.coffee||[]).length};mx=Math.max(mx,c.s,c.w,c.wa);cols.push(c)}
   $('week').innerHTML=cols.map(c=>`<div class="col${c.k===cur?' cur':''}"><div class="bars" title="គេង ${c.s.toFixed(1)}h · ធ្វើការ ${c.w.toFixed(1)}h · ទឹក ${c.wa}"><span style="height:${c.s/mx*100}%;background:var(--sleep)"></span><span style="height:${c.w/mx*100}%;background:var(--work)"></span><span style="height:${c.wa/mx*100}%;background:var(--water)"></span><span style="height:${c.co/mx*100}%;background:var(--coffee)"></span></div>${c.s?c.s.toFixed(1)+'h':'–'}<span>${KM_D[c.d.getDay()].slice(0,3)} ${c.d.getDate()}</span></div>`).join('');
 }
@@ -340,7 +375,7 @@ $('timers').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if
 $('prev').onclick=()=>{const d=parse(cur);d.setDate(d.getDate()-1);cur=ymd(d);render()};
 $('next').onclick=()=>{const d=parse(cur);d.setDate(d.getDate()+1);cur=ymd(d);render()};
 $('today').onclick=()=>{cur=ymd(new Date());render()};
-$('wplus').onclick=()=>{day().water++;save();water();stats();week()};
+$('wplus').onclick=()=>{day().water++;db.lw=Date.now();save();water();stats();week()};
 $('wminus').onclick=()=>{const D=day();if(D.water>0)D.water--;save();water();stats();week()};
 $('glasses').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const D=day(),i=+b.dataset.g;D.water=D.water===i+1?i:i+1;save();water();stats();week()});
 const nowT=()=>cur===ymd(new Date())?hm(new Date()):'—';
@@ -353,7 +388,7 @@ $('meals').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(
 $('meals').addEventListener('input',e=>{const t=e.target,k=t.dataset.mf||t.dataset.mt;if(!k)return;const D=day(),v=D.meals[k]||(D.meals[k]={});if(t.dataset.mf){v.food=t.value;if(t.value)v.on=true}else v.time=t.value;save();stats();const b=document.querySelector(`[data-m="${k}"]`);if(b){b.classList.toggle('on',!!v.on);b.textContent=v.on?'✓':''}});
 $('ft').innerHTML=TYPES.map(t=>`<option value="${t.k}">${t.n}</option>`).join('');
 $('addf').addEventListener('submit',e=>{e.preventDefault();const s=$('fs').value,en=$('fe').value;if(!s||!en)return;day().acts.push({id:uid(),t:$('ft').value,s,e:en,n:$('fn').value.trim()});$('fn').value='';save();render()});
-$('acts').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const D=day(),i=D.acts.findIndex(a=>a.id===b.dataset.del);if(i<0)return;const[gone]=D.acts.splice(i,1);save();render();showUndo(()=>{day().acts.push(gone);save();render()})});
+$('acts').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const k=b.dataset.k,D=day(k),i=D.acts.findIndex(a=>a.id===b.dataset.del);if(i<0)return;const[gone]=D.acts.splice(i,1);save();render();showUndo(()=>{day(k).acts.push(gone);save();render()})});
 $('moods').addEventListener('click',e=>{const b=e.target.closest('[data-mood]');if(!b)return;const D=day(),v=+b.dataset.mood;D.mood=D.mood===v?0:v;save();mood()});
 $('note').addEventListener('input',e=>{day().note=e.target.value;save()});
 
@@ -385,7 +420,7 @@ async function flush(){
     for(let i=0;i<ks.length||(i===0&&metaDirty);i+=400){
       const b=fs.batch();
       ks.slice(i,i+400).forEach(k=>{if(db.days[k])b.set(ref.collection('days').doc(k),clean(db.days[k]))});
-      if(i===0&&metaDirty){b.set(ref.collection('meta').doc('settings'),{goal:db.goal,cup:db.cup,run:db.run||null});metaDirty=false}
+      if(i===0&&metaDirty){b.set(ref.collection('meta').doc('settings'),{goal:db.goal,cup:db.cup,run:db.run||null,lw:db.lw||0});metaDirty=false}
       await b.commit();
     }
     ks.forEach(k=>pending.delete(k));setStatus('បាន sync ✓');
@@ -415,7 +450,7 @@ async function onUser(u){
     persist();render();await flush();
   }catch(e){setStatus('sync មិនបាន ('+(e.code||'offline')+')')}
   unsub.push(ref.collection('days').onSnapshot(s=>{let ch=false;s.docChanges().forEach(c=>{if(c.doc.metadata.hasPendingWrites||pending.has(c.doc.id))return;if(c.type==='removed')delete db.days[c.doc.id];else db.days[c.doc.id]=c.doc.data();ch=true});if(ch){persist();render()}},e=>setStatus('sync មិនបាន ('+e.code+')')));
-  unsub.push(ref.collection('meta').doc('settings').onSnapshot(d=>{if(!d.exists||d.metadata.hasPendingWrites||metaDirty)return;const v=d.data();db.goal=v.goal||8;db.cup=v.cup||250;db.run=v.run||null;persist();render()}));
+  unsub.push(ref.collection('meta').doc('settings').onSnapshot(d=>{if(!d.exists||d.metadata.hasPendingWrites||metaDirty)return;const v=d.data();db.goal=v.goal||8;db.cup=v.cup||250;db.run=v.run||null;db.lw=Math.max(db.lw||0,v.lw||0);persist();render()}));
 }
 function startFb(){
   const c=getCfg();acctView(null);
@@ -433,6 +468,59 @@ $('signIn').onclick=async()=>{try{await firebase.auth().signInWithEmailAndPasswo
 $('signUp').onclick=async()=>{try{await firebase.auth().createUserWithEmailAndPassword(...cred());$('acct').close()}catch(e){$('acctMsg').textContent=authErr(e)}};
 $('signOut').onclick=()=>firebase.auth().signOut();
 $('syncNow').onclick=()=>{metaDirty=true;Object.keys(db.days).forEach(k=>pending.add(k));flush()};
+let shH=7,shL=0;
+function shUpd(){
+  document.querySelectorAll('#shH button').forEach(b=>b.classList.toggle('on',+b.dataset.h===shH));
+  document.querySelectorAll('#shL button').forEach(b=>b.classList.toggle('on',+b.dataset.l===shL));
+  const d=$('shD').value;if(!d)return;const s=parse(d);s.setHours(shH);
+  $('shInfo').textContent=shL?('ចេញ ថ្ងៃ '+dm(ymd(new Date(s.getTime()+shL*3600000)))+' ម៉ោង '+(shH===7?(shL%24?'៧ ល្ងាច':'៧ ព្រឹក'):(shL%24?'៧ ព្រឹក':'៧ ល្ងាច'))):'ចុច «ធ្វើការ» ម្តងទៀតពេលចេញ (ម៉ោងចេញនឹងយក ៧ ព្រឹក ឬ ៧ ល្ងាច ដែលជិតបំផុត)';
+}
+function openShift(){
+  const n=Date.now(),c=snap(n),sn=new Date(c-n>3600000?c-43200000:c);
+  $('shD').value=cur===ymd(new Date())?ymd(sn):cur;shH=cur===ymd(new Date())?sn.getHours():7;shL=cur===ymd(new Date())?0:12;$('shN').value='';shUpd();$('shift').showModal();
+}
+$('shH').onclick=e=>{const b=e.target.closest('[data-h]');if(b){shH=+b.dataset.h;shUpd()}};
+$('shL').onclick=e=>{const b=e.target.closest('[data-l]');if(b){shL=+b.dataset.l;shUpd()}};
+$('shD').onchange=shUpd;$('shC').onclick=()=>$('shift').close();
+$('shOk').onclick=()=>{
+  const d=$('shD').value;if(!d)return;const s=parse(d);s.setHours(shH);const n=$('shN').value.trim();
+  if(!shL){
+    if(s.getTime()>Date.now()+3600000){$('shInfo').textContent='ម៉ោងចូលមិនទាន់ដល់ — សូមជ្រើសរយៈពេល';return}
+    db.run={t:'work',at:s.getTime(),n};
+  }else{
+    const e=new Date(s.getTime()+shL*3600000),a={id:uid(),t:'work',s:hm(s),e:hm(e),n};if(ymd(e)!==d)a.ed=ymd(e);day(d).acts.push(a);
+  }
+  save();render();$('shift').close();
+};
+
+const RK=K+'.rem';let rem={on:false,w:120,m:true,sent:{}};
+try{Object.assign(rem,JSON.parse(localStorage.getItem(RK))||{})}catch(e){}
+const remSave=()=>{try{localStorage.setItem(RK,JSON.stringify(rem))}catch(e){}};
+let swReg=null;
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{})}catch(e){}}
+$('rOn').checked=rem.on;$('rW').value=String(rem.w);$('rM').checked=rem.m;
+async function askPerm(){
+  if(!('Notification' in window)){$('rMsg').textContent='Browser នេះមិនអាចលោត notification បានទេ — សូមដាក់ app នៅ Home Screen ហើយបើកពីទីនោះ (iOS 16.4 ឡើងទៅ)។ ការរំលឹកនឹងបង្ហាញក្នុង app ជំនួស។';return}
+  try{const p=await Notification.requestPermission();$('rMsg').textContent=p==='granted'?'បានបើកការរំលឹក ✓':'Notification ត្រូវបានបដិសេធ — សូមបើកក្នុង Settings → Notifications។ ការរំលឹកនឹងបង្ហាញក្នុង app ជំនួស។'}catch(e){}
+}
+$('rOn').onchange=e=>{rem.on=e.target.checked;remSave();if(rem.on)askPerm()};
+$('rW').onchange=e=>{rem.w=+e.target.value;remSave()};
+$('rM').onchange=e=>{rem.m=e.target.checked;remSave()};
+function notify(title,body,tag){
+  let shown=false;
+  try{if('Notification' in window&&Notification.permission==='granted'){if(swReg){swReg.showNotification(title,{body,tag,icon:'icon-192.png'});shown=true}else{new Notification(title,{body,tag});shown=true}}}catch(e){}
+  if(!shown||!document.hidden){let el=$('toast');if(!el){el=document.createElement('div');el.id='toast';el.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--main);color:#fff;padding:12px 18px;border-radius:14px;z-index:10;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.25)';document.body.appendChild(el)}el.textContent=title+' — '+body;el.style.display='block';clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',8000)}
+}
+function checkRem(){
+  if(!rem.on)return;
+  const now=Date.now(),today=ymd(new Date()),sleeping=db.run&&db.run.t==='sleep';
+  if(sleeping)return;
+  if(rem.w){const last=Math.max(db.lw||0,rem.lwn||0,rem.start||(rem.start=now));if(now-last>=rem.w*60000){rem.lwn=now;remSave();notify('ដល់ពេលផឹកទឹកហើយ 💧','ថ្ងៃនេះផឹកបាន '+peek(today).water+'/'+db.goal+' កែវ','water')}}
+  if(rem.m){const nm=new Date().getHours()*60+new Date().getMinutes(),M=peek(today).meals||{};
+    MEALS.filter(m=>m.t).forEach(m=>{const t=mins(m.t),key=today+m.k;if(nm>=t&&nm<t+90&&!(M[m.k]&&M[m.k].on)&&!rem.sent[key]){rem.sent={...Object.fromEntries(Object.entries(rem.sent).filter(([k])=>k.startsWith(today))),[key]:1};remSave();notify('ដល់ពេល'+m.n+'ហើយ 🍚','កុំភ្លេចញ៉ាំអាហារ','meal-'+m.k)}})}
+}
+setInterval(checkRem,60000);setTimeout(checkRem,3000);
+
 startFb();
 
 render();
