@@ -1,0 +1,8 @@
+3D anatomy models in this folder (*.bin)
+
+Sources
+- BodyParts3D, (c) The Database Center for Life Science, licensed under CC Attribution-Share Alike 2.1 Japan. https://lifesciencedb.jp/bp3d/
+- Z-Anatomy, the open source atlas of anatomy, CC BY-SA 4.0. https://www.z-anatomy.com/
+
+Changes: cut into 11 regions, sorted into layers, simplified and converted to a small binary format.
+These adapted files are shared under CC BY-SA 4.0. https://creativecommons.org/licenses/by-sa/4.0/
