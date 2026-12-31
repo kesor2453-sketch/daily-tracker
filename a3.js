@@ -28,7 +28,7 @@ const mount=async(el,id,L)=>{stop();const w=W[L],K={km:0,en:1,fr:2}[L];el.innerH
   if(pick){if(fw!=cw||fh!=ch){fw=cw;fh=ch;g.bindTexture(g.TEXTURE_2D,ft);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,cw,ch,0,g.RGBA,g.UNSIGNED_BYTE,null);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.NEAREST);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);g.bindRenderbuffer(g.RENDERBUFFER,fd);g.renderbufferStorage(g.RENDERBUFFER,g.DEPTH_COMPONENT16,cw,ch);g.bindFramebuffer(g.FRAMEBUFFER,fb);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,ft,0);g.framebufferRenderbuffer(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.RENDERBUFFER,fd)}g.bindFramebuffer(g.FRAMEBUFFER,fb)}
   else g.bindFramebuffer(g.FRAMEBUFFER,null);
   g.bindTexture(g.TEXTURE_2D,tex);g.viewport(0,0,cw,ch);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
-  const cy=Math.cos(st.y),sy=Math.sin(st.y),cp=Math.cos(st.p),sp=Math.sin(st.p),Rm=[cy,sy*sp,-sy*cp,0,cp,sp,sy,-cy*sp,cy*cp],as=cw/ch,dist=4.6,f=dist/(1.02)*st.z*(as<R.a?as/R.a:1),fx=f/as;
+  const cy=Math.cos(st.y),sy=Math.sin(st.y),cp=Math.cos(st.p),sp=Math.sin(st.p),Rm=[cy,sy*sp,-sy*cp,0,cp,sp,sy,-cy*sp,cy*cp],as=cw/ch,dist=4.6,f=dist/(1.1)*st.z*(as<R.a?as/R.a:1),fx=f/as;
   // column-major view matrix, then a simple perspective
   const zc=-dist,n=.5,fa=12,A=(fa+n)/(n-fa),B=2*fa*n/(n-fa),V=(x,y,z)=>[Rm[0]*x+Rm[3]*y+Rm[6]*z,Rm[1]*x+Rm[4]*y+Rm[7]*z,Rm[2]*x+Rm[5]*y+Rm[8]*z],c0=V(1,0,0),c1=V(0,1,0),c2=V(0,0,1),col=c=>[fx*c[0],f*c[1],A*c[2],-c[2]];
   g.uniformMatrix4fv(U.M,false,[...col(c0),...col(c1),...col(c2),fx*st.x,f*st.h,A*zc+B,-zc]);g.uniformMatrix3fv(U.R,false,Rm);g.uniform1f(U.pick,pick?1:0);g.uniform1f(U.sel,pick?-1:st.sel);
